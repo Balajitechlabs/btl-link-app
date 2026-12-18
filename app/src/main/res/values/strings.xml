@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">BTL-link</string>
+    <string name="feat_url_shortener_title">URL Shortener</string>
+    <string name="feat_url_shortener_desc">Create expiring links</string>
+    <string name="shorten_plugin_subtitle">Auto-expiring edge links</string>
+
+    <string name="shorten_url_title">Shorten Link</string>
+    <string name="shorten_url_desc">Create a compact link with expiration &amp; privacy</string>
+    <string name="shorten_expiry_label">Link Expiration</string>
+    <string name="shorten_generating">Shortening link…</string>
+    <string name="shorten_success_label">Your Short Link</string>
+    <string name="shorten_copy_link">Copy</string>
+    <string name="shorten_share_link">Share</string>
+    <string name="shorten_qr_link">QR Code</string>
+    <string name="shorten_never_expire">Never</string>
+    <string name="shorten_strip_tracking">Strip tracking parameters</string>
+    <string name="shorten_tab_create">Shorten</string>
+    <string name="shorten_tab_history">History</string>
+    <string name="shorten_tab_settings">Settings</string>
+    <string name="shorten_history_empty_title">No short links yet</string>
+    <string name="shorten_history_empty_desc">Links you shorten will be saved here for quick sharing &amp; QR access.</string>
+    <string name="shorten_clear_history">Clear All</string>
+    <string name="shorten_status_active">Active</string>
+    <string name="shorten_status_expired">Expired</string>
+    <string name="shorten_expired_unlinked">Short link expired and removed</string>
+    <string name="shorten_remove_expired">Remove</string>
+    <string name="shorten_removed_history">Removed from history</string>
+    <string name="shorten_delete_link">Delete</string>
+    <string name="shorten_delete_confirm_title">Delete short link?</string>
+    <string name="shorten_delete_confirm_message">Are you sure you want to delete this link? It will be permanently deleted from both your history and the database.</string>
+    <string name="shorten_delete_clear_title">Clear all short links?</string>
+    <string name="shorten_delete_clear_message">Are you sure you want to clear your history? Active links created on this device will also be deleted from the database.</string>
+    <string name="shorten_delete_db_success">Deleted from history and database</string>
+    <string name="shorten_delete_db_failed">Could not delete from database. Check your connection and try again.</string>
+
+    <string name="shorten_settings_title">Shortener Settings</string>
+    <string name="shorten_settings_section_general">General</string>
+    <string name="shorten_settings_default_expiry_title">Default Expiration</string>
+    <string name="shorten_settings_default_expiry_desc">Preset timer used across the studio, Quick Settings tile, and Share Sheet</string>
+    <string name="shorten_settings_section_share_sheet">Essentials Share Sheet</string>
+    <string name="shorten_settings_share_sheet_enabled_title">Show in Share Sheet</string>
+    <string name="shorten_settings_share_sheet_enabled_desc">Show the Shorten button inside the Link Actions Share Sheet</string>
+    <string name="shorten_settings_share_sheet_history_title">Show History in Share Sheet</string>
+    <string name="shorten_settings_share_sheet_history_desc">Include saved short links inside the Share Sheet bottom sheet</string>
+    <string name="shorten_settings_share_sheet_simple_title">Minimal Share Sheet</string>
+    <string name="shorten_settings_share_sheet_simple_desc">Keep the Share Sheet fast with only the Shorten button and History</string>
+    <string name="shorten_share_sheet_using_defaults">Uses your saved defaults (%1$s)</string>
+    <string name="shorten_settings_auto_copy_title">Auto-Copy Link</string>
+    <string name="shorten_settings_auto_copy_desc">Copy generated short link to clipboard automatically</string>
+    <string name="shorten_settings_auto_strip_title">Strip Tracking</string>
+    <string name="shorten_settings_auto_strip_desc">Clean marketing, telemetry, and tracking parameters</string>
+    <string name="shorten_settings_notification_title">Action Notification</string>
+    <string name="shorten_settings_notification_desc">Show quick Copy and Share buttons in notifications</string>
+
+    <string name="shorten_custom_alias_label">Custom Alias (Optional)</string>
+    <string name="shorten_custom_alias_hint">e.g. portfolio, summer-deal</string>
+    <string name="shorten_inspect_link">Inspect</string>
+    <string name="shorten_inspect_title">Link Inspector</string>
+    <string name="shorten_open_link">Open</string>
+    <string name="shorten_once_badge">Once</string>
+    <string name="shorten_pin_badge">PIN</string>
+    <string name="shorten_alias_checking">Checking alias availability…</string>
+    <string name="shorten_alias_available">Alias is available</string>
+    <string name="shorten_alias_taken">Alias is already taken</string>
+    <string name="shorten_alias_reserved">Alias is reserved</string>
+
+    <string name="shorten_error_slug_conflict">This custom alias is already in use. Please choose another name or wait for it to expire.</string>
+    <string name="shorten_error_invalid_url">Please enter a valid web URL.</string>
+    <string name="shorten_error_invalid_alias">Custom alias can only contain letters, numbers, hyphens, and underscores (max 32 characters).</string>
+    <string name="shorten_error_reserved_alias">⚠️ This alias is reserved for administrator use. Please choose a different custom alias.</string>
+    <string name="shorten_error_lockdown">⚠️ Service is currently in lockdown mode. Cannot create URL right now.</string>
+    <string name="shorten_error_network">Unable to reach the edge shortener. Please check your internet connection.</string>
+    <string name="shorten_error_rate_limit">Daily creation limit reached. Please try again tomorrow.</string>
+    <string name="shorten_error_payload_too_large">Request payload is too large.</string>
+    <string name="shorten_error_generic">Failed to create short link. Please try again.</string>
+
+    <string name="shorten_target_url_label">Target Web URL</string>
+    <string name="shorten_target_url_hint">https://example.com/long-url</string>
+    <string name="shorten_paste_button">Paste</string>
+    <string name="shorten_clear_url">Clear</string>
+    <string name="shorten_root_button">Shorten</string>
+    <string name="shorten_passcode_label">Passcode Protection (Optional)</string>
+    <string name="shorten_passcode_hint">e.g. 1234 or secret</string>
+
+    <string name="tile_url_shortener">Shorten URL</string>
+    <string name="tile_url_shortener_subtitle">Shorten Clipboard</string>
+    <string name="shorten_qs_no_url_clipboard">No web link found in clipboard</string>
+    <string name="shorten_qs_success">Short link copied: %s</string>
+
+    <string name="shorten_permanent">Permanent</string>
+    <string name="shorten_time_left_dhm">%1$dd %2$dh %3$dm left</string>
+    <string name="shorten_time_left_hms">%1$dh %2$dm %3$ds left</string>
+    <string name="shorten_time_left_ms">%1$dm %2$ds left</string>
+    <string name="shorten_time_left_s">%1$ds left</string>
+    <string name="shorten_saved_links_count">%1$d Saved Links</string>
+
+    <string name="action_copy_clipboard">Copy to Clipboard</string>
+    <string name="action_close">Close</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="label_cancel">Cancel</string>
+    <string name="shorten_open_github">Open GitHub</string>
+    <string name="link_fallback_label">Link</string>
+    <string name="error_could_not_copy">Could not copy to clipboard</string>
+    <string name="error_no_share_app">No app found to share links</string>
+    <string name="error_open_link_inspector">Unable to open link inspector</string>
+    <string name="qr_share_image">Share QR Image</string>
+    <string name="qr_copy_image">Copy QR Image</string>
+    <string name="qr_save_image">Save QR Image</string>
+    <string name="qr_copied_success">QR code copied to clipboard</string>
+    <string name="qr_saved_success">QR code saved to Pictures</string>
+    <string name="error_share_qr_image">Could not share QR image</string>
+    <string name="error_save_qr_image">Could not save QR image</string>
+</resources>
