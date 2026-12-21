@@ -44,12 +44,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.toShape
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -130,14 +135,24 @@ fun OnboardingScreen(
 
     val floatAnim = rememberInfiniteTransition(label = "onboardingFloat")
     val logoFloat by floatAnim.animateFloat(
-        initialValue = -6f,
-        targetValue = 6f,
+        initialValue = -5f,
+        targetValue = 5f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 2200, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "logoFloatY",
     )
+    val haloSpin by floatAnim.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 16000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "onboardingHaloSpin",
+    )
+    val haloShape = MaterialShapes.Cookie12Sided.toShape()
 
     Box(
         modifier = Modifier
@@ -209,20 +224,40 @@ fun OnboardingScreen(
                     when (page) {
                         // 1. Welcome
                         0 -> {
-                            Surface(
-                                shape = RoundedCornerShape(28.dp),
-                                color = scheme.primaryContainer,
-                                tonalElevation = 4.dp,
+                            Box(
                                 modifier = Modifier
-                                    .size(96.dp)
+                                    .size(116.dp)
                                     .graphicsLayer { translationY = logoFloat },
+                                contentAlignment = Alignment.Center,
                             ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.btl_link_logo),
-                                    contentDescription = stringResource(R.string.app_name),
-                                    tint = scheme.onPrimaryContainer,
-                                    modifier = Modifier.padding(18.dp),
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .graphicsLayer { rotationZ = haloSpin }
+                                        .clip(haloShape)
+                                        .background(
+                                            Brush.sweepGradient(
+                                                colors = listOf(
+                                                    scheme.primary.copy(alpha = 0.9f),
+                                                    scheme.tertiary.copy(alpha = 0.3f),
+                                                    scheme.primaryContainer,
+                                                    scheme.primary.copy(alpha = 0.9f),
+                                                ),
+                                            ),
+                                        ),
                                 )
+                                Surface(
+                                    shape = CircleShape,
+                                    color = scheme.surfaceContainer,
+                                    modifier = Modifier.size(94.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.btl_link_logo),
+                                        contentDescription = stringResource(R.string.app_name),
+                                        tint = scheme.primary,
+                                        modifier = Modifier.padding(20.dp),
+                                    )
+                                }
                             }
                             Spacer(modifier = Modifier.height(24.dp))
                             Text(
@@ -474,7 +509,11 @@ fun OnboardingScreen(
                         onFinished()
                     }
                 },
-                shape = RoundedCornerShape(16.dp),
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = scheme.primary,
+                    contentColor = scheme.onPrimary,
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp),
@@ -566,7 +605,7 @@ private fun OnboardingPermRow(
         }
         FilledTonalButton(
             onClick = onClick,
-            shape = RoundedCornerShape(12.dp),
+            shape = CircleShape,
         ) {
             Text(
                 text = stringResource(if (granted) R.string.perm_status_granted else R.string.perm_action_grant),

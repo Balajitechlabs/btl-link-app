@@ -5,9 +5,15 @@ import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -40,7 +46,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import kotlin.math.absoluteValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.toShape
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -138,6 +147,26 @@ fun ShortenerStudioScreen(
         ),
         label = "logoScale",
     )
+    val heroLoop = rememberInfiniteTransition(label = "heroLogoLoop")
+    val haloRotation by heroLoop.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 18000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "haloRotation",
+    )
+    val logoBreath by heroLoop.animateFloat(
+        initialValue = 0.97f,
+        targetValue = 1.04f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2600, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "logoBreath",
+    )
+    val haloShape = MaterialShapes.Cookie12Sided.toShape()
 
     var urlInput by remember { mutableStateOf(initialUrl) }
     var selectedExpiration by remember { mutableStateOf(UrlShortener.getDefaultExpiration(context)) }
@@ -345,18 +374,14 @@ fun ShortenerStudioScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            tonalElevation = 2.dp,
+                        Box(
                             modifier = Modifier
-                                .size(54.dp)
+                                .size(76.dp)
                                 .graphicsLayer {
-                                    rotationZ = logoRotation
-                                    scaleX = logoScale
-                                    scaleY = logoScale
+                                    scaleX = logoScale * logoBreath
+                                    scaleY = logoScale * logoBreath
                                 }
-                                .clip(RoundedCornerShape(18.dp))
+                                .clip(haloShape)
                                 .clickable {
                                     HapticUtil.performVirtualKeyHaptic(view)
                                     logoSpinTarget += 360f
@@ -366,13 +391,38 @@ fun ShortenerStudioScreen(
                                         logoPressed = false
                                     }
                                 },
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.btl_link_logo),
-                                contentDescription = stringResource(R.string.app_name),
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(10.dp),
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer { rotationZ = haloRotation }
+                                    .clip(haloShape)
+                                    .background(
+                                        Brush.sweepGradient(
+                                            colors = listOf(
+                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                                                MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f),
+                                                MaterialTheme.colorScheme.primaryContainer,
+                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                                            ),
+                                        ),
+                                    ),
                             )
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                modifier = Modifier
+                                    .size(62.dp)
+                                    .graphicsLayer { rotationZ = logoRotation },
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.btl_link_logo),
+                                    contentDescription = stringResource(R.string.app_name),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(14.dp),
+                                )
+                            }
                         }
                         Text(
                             text = stringResource(R.string.app_name),
