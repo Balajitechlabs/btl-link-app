@@ -222,7 +222,7 @@ fun OnboardingScreen(
                         0 -> {
                             Box(
                                 modifier = Modifier
-                                    .size(96.dp)
+                                    .size(116.dp)
                                     .graphicsLayer { translationY = logoFloat },
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -255,6 +255,26 @@ fun OnboardingScreen(
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.padding(horizontal = 12.dp),
                             )
+                            Spacer(modifier = Modifier.height(24.dp))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                listOf("Auto-Expiring", "Zero Trackers", "FOSS").forEach { tag ->
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = scheme.surfaceBright,
+                                    ) {
+                                        Text(
+                                            text = tag,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Medium,
+                                            color = scheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                        )
+                                    }
+                                }
+                            }
                         }
 
                         // 2. Privacy & Terms

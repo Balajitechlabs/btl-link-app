@@ -5,6 +5,7 @@ import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
@@ -42,7 +43,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Velocity
 import kotlin.math.absoluteValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -126,6 +133,43 @@ fun ShortenerStudioScreen(
     var showUpdateDialog by remember { mutableStateOf(false) }
     var showAboutMeSheet by remember { mutableStateOf(false) }
     var showDevOptionsSheet by remember { mutableStateOf(false) }
+    val density = LocalDensity.current
+    val overscrollThresholdPx = with(density) { 40.dp.toPx() }
+    val settingsOverscrollPull = remember { Animatable(0f) }
+    val settingsOverscrollConnection = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                if (source == NestedScrollSource.UserInput && available.y < 0f) {
+                    scope.launch {
+                        val next = (settingsOverscrollPull.value + available.y)
+                            .coerceIn(-overscrollThresholdPx * 1.6f, 0f)
+                        settingsOverscrollPull.snapTo(next)
+                    }
+                    return Offset(0f, available.y)
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                if (settingsOverscrollPull.value <= -overscrollThresholdPx) {
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    showAboutMeSheet = true
+                }
+                settingsOverscrollPull.animateTo(
+                    0f,
+                    spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessMedium,
+                    ),
+                )
+                return Velocity.Zero
+            }
+        }
+    }
     var logoSpinTarget by remember { mutableStateOf(0f) }
     var logoPressed by remember { mutableStateOf(false) }
     val logoRotation by animateFloatAsState(
@@ -495,9 +539,15 @@ fun ShortenerStudioScreen(
                 beyondViewportPageCount = 1,
             ) { page ->
                 val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).absoluteValue
+                val scrollModifier = if (page == 2) {
+                    Modifier.nestedScroll(settingsOverscrollConnection)
+                } else {
+                    Modifier
+                }
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        .then(scrollModifier)
                         .graphicsLayer {
                             val scale = 1f - (0.04f * pageOffset.coerceIn(0f, 1f))
                             scaleX = scale
@@ -927,6 +977,7 @@ fun ShortenerStudioScreen(
                     AboutMeFooter(
                         onOpenAboutMe = { showAboutMeSheet = true },
                         onOpenDeveloperOptions = { showDevOptionsSheet = true },
+                        externalPullPx = settingsOverscrollPull.value,
                     )
                 }
             }

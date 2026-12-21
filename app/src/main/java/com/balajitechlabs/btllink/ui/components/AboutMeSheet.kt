@@ -90,11 +90,22 @@ private fun openUrl(context: Context, url: String) {
     }
 }
 
+private fun openUpiChooser(context: Context, uri: String) {
+    runCatching {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri))
+        val chooser = Intent.createChooser(intent, "Pay with UPI").apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(chooser)
+    }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun AboutMeFooter(
     onOpenAboutMe: () -> Unit,
     onOpenDeveloperOptions: () -> Unit = {},
+    externalPullPx: Float = 0f,
     modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
@@ -104,6 +115,7 @@ fun AboutMeFooter(
     val density = LocalDensity.current
     val pullThresholdPx = with(density) { 36.dp.toPx() }
     val pullOffset = remember { Animatable(0f) }
+    val combinedPull = (pullOffset.value + externalPullPx).coerceIn(-pullThresholdPx * 1.6f, 16f)
 
     val spinTransition = rememberInfiniteTransition(label = "recordSpin")
     val recordRotation by spinTransition.animateFloat(
@@ -166,7 +178,7 @@ fun AboutMeFooter(
                 )
             }
             .graphicsLayer {
-                translationY = pullOffset.value * 0.45f
+                translationY = combinedPull * 0.45f
             },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -176,7 +188,7 @@ fun AboutMeFooter(
                 .fillMaxWidth()
                 .height(44.dp),
         ) {
-            val dynamicSag = size.height * (1.05f + 0.16f * curveWave) + (-pullOffset.value * 0.25f)
+            val dynamicSag = size.height * (1.05f + 0.16f * curveWave) + (-combinedPull * 0.25f)
             val path = Path().apply {
                 moveTo(0f, 6.dp.toPx())
                 quadraticTo(
@@ -256,8 +268,8 @@ fun AboutMeFooter(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(6.dp)
-                    .clip(CircleShape),
+                    .padding(5.dp)
+                    .clip(cookieShape),
             )
         }
 
@@ -381,7 +393,7 @@ fun AboutMeSheet(
                         subtitle = stringResource(R.string.about_me_upi_sub),
                         onClick = {
                             HapticUtil.performVirtualKeyHaptic(view)
-                            openUrl(context, DONATE_UPI_URI)
+                            openUpiChooser(context, DONATE_UPI_URI)
                         },
                     )
                     AboutMeRow(
