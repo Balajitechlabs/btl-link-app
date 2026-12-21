@@ -13,7 +13,6 @@ import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.balajitechlabs.btllink.R
-import com.balajitechlabs.btllink.ipc.BtlPluginContract
 import com.balajitechlabs.btllink.receiver.ShortenerActionReceiver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -35,7 +34,6 @@ object UrlShortener {
     private const val PREF_KEY_AUTO_STRIP_TRACKING = "url_shortener_auto_strip_tracking"
     private const val PREF_KEY_AUTO_COPY = "url_shortener_auto_copy"
     private const val PREF_KEY_NOTIFICATIONS_ENABLED = "url_shortener_notifications_enabled"
-    private const val PREF_KEY_SHARE_SHEET_ENABLED = "url_shortener_share_sheet_enabled"
     private const val PREF_KEY_SHARE_SHEET_HISTORY = "url_shortener_share_sheet_history"
     private const val PREF_KEY_SHARE_SHEET_SIMPLE = "url_shortener_share_sheet_simple"
 
@@ -43,6 +41,7 @@ object UrlShortener {
     private const val NOTIFICATION_CHANNEL_ID = "btl_link_channel"
     const val DEFAULT_DOMAIN = "https://btl.dpdns.org"
     const val MAX_ALIAS_LENGTH = 32
+    const val MAX_INTENT_URL_LENGTH = 2048
     private val ALIAS_PATTERN = Regex("^[a-zA-Z0-9_-]+$")
     private val TRACKING_KEYS = setOf(
         "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content",
@@ -119,13 +118,6 @@ object UrlShortener {
     private fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    private fun notifyChanged(context: Context, uri: Uri = BtlPluginContract.STATE_URI) {
-        try {
-            context.contentResolver.notifyChange(uri, null)
-        } catch (_: Exception) {
-        }
-    }
-
     private fun normalizeBaseDomain(raw: String?): String {
         val trimmed = raw?.trim()?.trimEnd('/') ?: ""
         if (trimmed.isBlank()) return DEFAULT_DOMAIN
@@ -146,7 +138,6 @@ object UrlShortener {
 
     fun setDefaultExpiration(context: Context, expiration: Expiration) {
         prefs(context).edit().putString(PREF_KEY_DEFAULT_EXPIRATION, expiration.key).apply()
-        notifyChanged(context, BtlPluginContract.SETTINGS_URI)
     }
 
     fun isAutoStripTrackingEnabled(context: Context): Boolean =
@@ -154,7 +145,6 @@ object UrlShortener {
 
     fun setAutoStripTrackingEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(PREF_KEY_AUTO_STRIP_TRACKING, enabled).apply()
-        notifyChanged(context, BtlPluginContract.SETTINGS_URI)
     }
 
     fun isAutoCopyEnabled(context: Context): Boolean =
@@ -162,7 +152,6 @@ object UrlShortener {
 
     fun setAutoCopyEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(PREF_KEY_AUTO_COPY, enabled).apply()
-        notifyChanged(context, BtlPluginContract.SETTINGS_URI)
     }
 
     fun isNotificationEnabled(context: Context): Boolean =
@@ -170,15 +159,6 @@ object UrlShortener {
 
     fun setNotificationEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(PREF_KEY_NOTIFICATIONS_ENABLED, enabled).apply()
-        notifyChanged(context, BtlPluginContract.SETTINGS_URI)
-    }
-
-    fun isShowInShareSheetEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(PREF_KEY_SHARE_SHEET_ENABLED, true)
-
-    fun setShowInShareSheetEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(PREF_KEY_SHARE_SHEET_ENABLED, enabled).apply()
-        notifyChanged(context, BtlPluginContract.SETTINGS_URI)
     }
 
     fun isShowHistoryInShareSheetEnabled(context: Context): Boolean =
@@ -186,7 +166,6 @@ object UrlShortener {
 
     fun setShowHistoryInShareSheetEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(PREF_KEY_SHARE_SHEET_HISTORY, enabled).apply()
-        notifyChanged(context, BtlPluginContract.SETTINGS_URI)
     }
 
     fun isShareSheetSimpleModeEnabled(context: Context): Boolean =
@@ -194,7 +173,6 @@ object UrlShortener {
 
     fun setShareSheetSimpleModeEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(PREF_KEY_SHARE_SHEET_SIMPLE, enabled).apply()
-        notifyChanged(context, BtlPluginContract.SETTINGS_URI)
     }
 
     fun registerHistoryListener(
@@ -306,6 +284,34 @@ object UrlShortener {
         if (match != null) return match.trimEnd('.', ',', ';', '!', ')', ']', '"', '\'')
         val trimmed = rawText.trim()
         return if (!trimmed.contains(" ") && trimmed.contains(".")) trimmed else null
+    }
+
+    /**
+     * Strictly validates an untrusted URL arriving via an external Intent
+     * (e.g. `com.sameerasw.essentials.action.SHORTEN_LINK`).
+     * Only accepts `http` / `https`, rejects control characters, and caps length.
+     */
+    fun extractValidatedHttpUrl(rawText: String?, maxLength: Int = MAX_INTENT_URL_LENGTH): String? {
+        if (rawText.isNullOrBlank()) return null
+        val trimmed = rawText.trim()
+        if (trimmed.length > maxLength) return null
+        if (trimmed.any { it.isISOControl() }) return null
+        if (!trimmed.startsWith("http://", ignoreCase = true) &&
+            !trimmed.startsWith("https://", ignoreCase = true)
+        ) {
+            return null
+        }
+        return try {
+            val parsed = URL(trimmed)
+            val scheme = parsed.protocol.lowercase()
+            if ((scheme == "http" || scheme == "https") && !parsed.host.isNullOrBlank() && !trimmed.any { it.isWhitespace() }) {
+                trimmed
+            } else {
+                null
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     fun cleanTrackingParameters(url: String): String {
@@ -569,7 +575,6 @@ object UrlShortener {
 
     private fun persistHistory(context: Context, items: List<ShortLinkHistoryItem>) {
         prefs(context).edit().putString(PREF_KEY_HISTORY, serializeHistoryToJson(items)).apply()
-        notifyChanged(context, BtlPluginContract.HISTORY_URI)
     }
 
     fun getHistoryJson(context: Context): String =

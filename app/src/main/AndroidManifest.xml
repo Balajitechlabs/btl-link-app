@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:allowBackup="true"
@@ -43,6 +44,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Essentials external link shortener contract (docs/LINK_PROVIDERS.md) -->
+        <activity-alias
+            android:name=".ShortenActivity"
+            android:exported="true"
+            android:label="@string/shorten_url_title"
+            android:targetActivity=".ShareShortenActivity">
+            <intent-filter>
+                <action android:name="com.sameerasw.essentials.action.SHORTEN_LINK" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+
         <service
             android:name=".tile.ShortenerTileService"
             android:exported="true"
@@ -67,11 +80,6 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
-
-        <provider
-            android:name=".ipc.BtlPluginProvider"
-            android:authorities="com.balajitechlabs.btllink.plugin"
-            android:exported="true" />
     </application>
 
 </manifest>
