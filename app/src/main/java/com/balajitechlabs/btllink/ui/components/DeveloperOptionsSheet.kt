@@ -59,7 +59,6 @@ import android.text.format.DateUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -74,14 +73,11 @@ private suspend fun fetchBackendHealth(baseDomain: String): String = withContext
             setRequestProperty("Accept", "application/json")
         }
         val code = conn.responseCode
-        if (code != HttpURLConnection.HTTP_OK) {
-            return@withContext "HTTP $code from $url"
+        if (code == HttpURLConnection.HTTP_OK) {
+            "Connected (200)"
+        } else {
+            "HTTP $code"
         }
-        val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-        val db = json.optString("database", "unknown")
-        val enc = json.optString("encryption", "unknown")
-        val lockdown = json.optBoolean("lockdown", false)
-        "OK (200) · DB: $db · Enc: $enc · Lockdown: $lockdown"
     } catch (e: Exception) {
         "Error: ${e.localizedMessage ?: "unreachable"}"
     } finally {
