@@ -1,0 +1,212 @@
+package com.balajitechlabs.btllink.util
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.core.content.FileProvider
+import com.balajitechlabs.btllink.BuildConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+
+object AppUpdater {
+    const val GITHUB_OWNER = "balajitechlabs"
+    const val GITHUB_REPO = "btl-link-app"
+    const val GITHUB_REPO_URL = "https://github.com/$GITHUB_OWNER/$GITHUB_REPO"
+    const val RELEASES_URL = "$GITHUB_REPO_URL/releases"
+    private const val LATEST_RELEASE_API = "https://api.github.com/repos/$GITHUB_OWNER/$GITHUB_REPO/releases/latest"
+    const val BACKEND_URL = "https://btl.dpdns.org"
+
+    data class UpdateInfo(
+        val versionName: String,
+        val tagName: String,
+        val releaseNotes: String,
+        val htmlUrl: String,
+        val apkDownloadUrl: String?,
+        val apkFileName: String?,
+        val apkSizeBytes: Long,
+    )
+
+    sealed class CheckResult {
+        data class UpdateAvailable(val info: UpdateInfo) : CheckResult()
+        data class UpToDate(val currentVersion: String) : CheckResult()
+        data class NoReleaseYet(val message: String) : CheckResult()
+        data class Error(val message: String) : CheckResult()
+    }
+
+    suspend fun checkForUpdates(): CheckResult = withContext(Dispatchers.IO) {
+        var connection: HttpURLConnection? = null
+        try {
+            val url = URL(LATEST_RELEASE_API)
+            connection = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 10_000
+                readTimeout = 10_000
+                setRequestProperty("Accept", "application/vnd.github+json")
+                setRequestProperty("User-Agent", "BTL-link/${BuildConfig.VERSION_NAME}")
+            }
+
+            val code = connection.responseCode
+            if (code == HttpURLConnection.HTTP_NOT_FOUND) {
+                return@withContext CheckResult.NoReleaseYet("No published release found yet on GitHub.")
+            }
+            if (code != HttpURLConnection.HTTP_OK) {
+                return@withContext CheckResult.Error("GitHub returned HTTP $code")
+            }
+
+            val body = connection.inputStream.bufferedReader().use { it.readText() }
+            val json = JSONObject(body)
+            val tagName = json.optString("tag_name").trim()
+            if (tagName.isEmpty()) {
+                return@withContext CheckResult.NoReleaseYet("Latest release has no version tag.")
+            }
+
+            val remoteVersion = normalizeVersion(tagName)
+            val currentVersion = normalizeVersion(BuildConfig.VERSION_NAME)
+
+            if (!isNewerVersion(remoteVersion, currentVersion)) {
+                return@withContext CheckResult.UpToDate(BuildConfig.VERSION_NAME)
+            }
+
+            var apkUrl: String? = null
+            var apkName: String? = null
+            var apkSize = 0L
+            val assets = json.optJSONArray("assets")
+            if (assets != null) {
+                for (i in 0 until assets.length()) {
+                    val asset = assets.optJSONObject(i) ?: continue
+                    val name = asset.optString("name")
+                    if (name.endsWith(".apk", ignoreCase = true)) {
+                        apkUrl = asset.optString("browser_download_url").takeIf { it.isNotBlank() }
+                        apkName = name
+                        apkSize = asset.optLong("size", 0L)
+                        // Prefer universal apk if multiple exist
+                        if (name.contains("universal", ignoreCase = true)) {
+                            break
+                        }
+                    }
+                }
+            }
+
+            CheckResult.UpdateAvailable(
+                UpdateInfo(
+                    versionName = remoteVersion,
+                    tagName = tagName,
+                    releaseNotes = json.optString("body").ifBlank { "No release notes provided." },
+                    htmlUrl = json.optString("html_url").ifBlank { RELEASES_URL },
+                    apkDownloadUrl = apkUrl,
+                    apkFileName = apkName,
+                    apkSizeBytes = apkSize,
+                ),
+            )
+        } catch (e: Exception) {
+            CheckResult.Error(e.localizedMessage ?: "Failed to check for updates.")
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+    suspend fun downloadApk(
+        context: Context,
+        downloadUrl: String,
+        fileName: String,
+        onProgress: (Float) -> Unit,
+    ): File = withContext(Dispatchers.IO) {
+        val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
+        // Clean up older downloaded APKs
+        updatesDir.listFiles()?.forEach { it.delete() }
+
+        val safeName = fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+        val targetFile = File(updatesDir, safeName)
+
+        var connection: HttpURLConnection? = null
+        try {
+            connection = (URL(downloadUrl).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = true
+                connectTimeout = 15_000
+                readTimeout = 30_000
+                setRequestProperty("User-Agent", "BTL-link/${BuildConfig.VERSION_NAME}")
+            }
+            connection.connect()
+            val total = connection.contentLengthLong
+            var downloaded = 0L
+
+            connection.inputStream.use { input ->
+                FileOutputStream(targetFile).use { output ->
+                    val buffer = ByteArray(16 * 1024)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read == -1) break
+                        output.write(buffer, 0, read)
+                        downloaded += read
+                        if (total > 0) {
+                            withContext(Dispatchers.Main) {
+                                onProgress((downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f))
+                            }
+                        }
+                    }
+                }
+            }
+            targetFile
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+    fun canInstallUnknownApps(context: Context): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            context.packageManager.canRequestPackageInstalls()
+        } else {
+            true
+        }
+    }
+
+    fun openInstallUnknownAppsSettings(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:${context.packageName}"),
+            ).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        }
+    }
+
+    fun installApk(context: Context, apkFile: File) {
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            apkFile,
+        )
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    }
+
+    internal fun normalizeVersion(raw: String): String {
+        return raw.trim().removePrefix("v").removePrefix("V").substringBefore("-")
+    }
+
+    internal fun isNewerVersion(remote: String, current: String): Boolean {
+        val rParts = remote.split(".").map { it.toIntOrNull() ?: 0 }
+        val cParts = current.split(".").map { it.toIntOrNull() ?: 0 }
+        val maxLen = maxOf(rParts.size, cParts.size)
+        for (i in 0 until maxLen) {
+            val r = rParts.getOrElse(i) { 0 }
+            val c = cParts.getOrElse(i) { 0 }
+            if (r > c) return true
+            if (r < c) return false
+        }
+        return false
+    }
+}
