@@ -1,11 +1,15 @@
 package com.balajitechlabs.btllink.ui.screens
 
 import android.Manifest
+import android.app.StatusBarManager
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
@@ -35,8 +39,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -69,6 +75,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.balajitechlabs.btllink.R
+import com.balajitechlabs.btllink.tile.ShortenerTileService
 import com.balajitechlabs.btllink.ui.components.EssentialsConnectionRow
 import com.balajitechlabs.btllink.ui.components.HeroDotWaveBackdrop
 import com.balajitechlabs.btllink.ui.components.RoundedCardContainer
@@ -194,7 +201,8 @@ fun OnboardingScreen(
                             scaleY = scale
                             alpha = 1f - (0.5f * pageOffset.coerceIn(0f, 1f))
                         }
-                        .padding(horizontal = 4.dp),
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 4.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -387,7 +395,34 @@ fun OnboardingScreen(
                                 OnboardingInfoRow(
                                     iconRes = R.drawable.rounded_bolt_24,
                                     title = "Quick Settings Tile",
-                                    subtitle = "Add “Shorten URL” tile to shorten your clipboard",
+                                    subtitle = "Tap to add “Shorten URL” tile",
+                                    onClick = {
+                                        HapticUtil.performVirtualKeyHaptic(view)
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                            val sbm = context.getSystemService(StatusBarManager::class.java)
+                                            sbm?.requestAddTileService(
+                                                ComponentName(context, ShortenerTileService::class.java),
+                                                context.getString(R.string.tile_url_shortener),
+                                                Icon.createWithResource(context, R.drawable.rounded_link_24),
+                                                ContextCompat.getMainExecutor(context),
+                                            ) { result ->
+                                                val msg = when (result) {
+                                                    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED -> "Tile added to Quick Settings"
+                                                    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> "Tile is already added"
+                                                    else -> null
+                                                }
+                                                if (msg != null) {
+                                                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                                }
+                                            }
+                                        } else {
+                                            Toast.makeText(
+                                                context,
+                                                "Pull down Quick Settings and add “Shorten URL”",
+                                                Toast.LENGTH_LONG,
+                                            ).show()
+                                        }
+                                    },
                                 )
                             }
                         }
