@@ -1,0 +1,398 @@
+package com.balajitechlabs.btllink.ui.components
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.toShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.balajitechlabs.btllink.R
+import com.balajitechlabs.btllink.util.HapticUtil
+
+private const val GITHUB_PROFILE_URL = "https://github.com/Balajitechlabs"
+private const val DEV_EMAIL = "balajitechlabs.github@gmail.com"
+private const val DONATE_UPI_URI = "upi://pay?pa=balaji07@kotakbank&pn=Balajitechlabs&tn=Support%20BTL-link"
+private const val RAZORPAY_URL = "https://razorpay.me/@balajitechlabs"
+private const val TELEGRAM_COMMUNITY_URL = "https://t.me/+FYlt5cBA29Q0ZWJl"
+private const val REDDIT_COMMUNITY_URL = "https://www.reddit.com/r/balajitechlabs"
+
+private fun openUrl(context: Context, url: String) {
+    runCatching {
+        context.startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun AboutMeFooter(
+    onOpenAboutMe: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val view = LocalView.current
+    val scheme = MaterialTheme.colorScheme
+    val cookieShape = MaterialShapes.Cookie12Sided.toShape()
+
+    val spinTransition = rememberInfiniteTransition(label = "recordSpin")
+    val recordRotation by spinTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 16000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "recordAngle",
+    )
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(R.string.about_me_label),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.6.sp,
+            color = scheme.onSurfaceVariant,
+        )
+
+        Spacer(Modifier.height(12.dp))
+
+        Box(
+            modifier = Modifier
+                .size(92.dp)
+                .clip(cookieShape)
+                .clickable {
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    onOpenAboutMe()
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { rotationZ = recordRotation * 0.45f }
+                    .clip(cookieShape)
+                    .background(
+                        Brush.sweepGradient(
+                            colors = listOf(
+                                scheme.primary,
+                                scheme.tertiary,
+                                scheme.primaryContainer,
+                                scheme.primary,
+                            ),
+                        ),
+                    ),
+            )
+            Image(
+                painter = painterResource(R.drawable.dev_avatar),
+                contentDescription = stringResource(R.string.about_me_dev_name),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(6.dp)
+                    .clip(CircleShape),
+            )
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        Text(
+            text = stringResource(R.string.about_me_dev_name),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = scheme.onSurface,
+        )
+        Text(
+            text = stringResource(R.string.about_me_hint),
+            style = MaterialTheme.typography.labelSmall,
+            color = scheme.onSurfaceVariant.copy(alpha = 0.72f),
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun AboutMeSheet(
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val scheme = MaterialTheme.colorScheme
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val cookieShape = MaterialShapes.Cookie12Sided.toShape()
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = scheme.surfaceContainerLow,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(104.dp)
+                        .clip(cookieShape)
+                        .background(scheme.primaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.dev_avatar),
+                        contentDescription = stringResource(R.string.about_me_dev_name),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(5.dp)
+                            .clip(cookieShape),
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.about_me_dev_name),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onSurface,
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = scheme.primaryContainer,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.about_me_dev_handle),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = scheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                        )
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = scheme.secondaryContainer,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.about_me_privacy_badge),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = scheme.onSecondaryContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.about_me_dev_bio),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.about_me_support_header),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.8.sp,
+                    color = scheme.primary,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+                RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
+                    AboutMeRow(
+                        iconRes = R.drawable.rounded_bolt_24,
+                        title = stringResource(R.string.about_me_upi_title),
+                        subtitle = stringResource(R.string.about_me_upi_sub),
+                        onClick = {
+                            HapticUtil.performVirtualKeyHaptic(view)
+                            openUrl(context, DONATE_UPI_URI)
+                        },
+                    )
+                    AboutMeRow(
+                        iconRes = R.drawable.rounded_open_in_browser_24,
+                        title = stringResource(R.string.about_me_razorpay_title),
+                        subtitle = stringResource(R.string.about_me_razorpay_sub),
+                        onClick = {
+                            HapticUtil.performVirtualKeyHaptic(view)
+                            openUrl(context, RAZORPAY_URL)
+                        },
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.about_me_community_header),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.8.sp,
+                    color = scheme.primary,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+                RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
+                    AboutMeRow(
+                        iconRes = R.drawable.rounded_share_24,
+                        title = stringResource(R.string.about_me_telegram_title),
+                        subtitle = stringResource(R.string.about_me_telegram_sub),
+                        onClick = {
+                            HapticUtil.performVirtualKeyHaptic(view)
+                            openUrl(context, TELEGRAM_COMMUNITY_URL)
+                        },
+                    )
+                    AboutMeRow(
+                        iconRes = R.drawable.rounded_visibility_24,
+                        title = stringResource(R.string.about_me_reddit_title),
+                        subtitle = stringResource(R.string.about_me_reddit_sub),
+                        onClick = {
+                            HapticUtil.performVirtualKeyHaptic(view)
+                            openUrl(context, REDDIT_COMMUNITY_URL)
+                        },
+                    )
+                }
+            }
+
+            RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
+                AboutMeRow(
+                    iconRes = R.drawable.rounded_link_24,
+                    title = stringResource(R.string.about_me_github_title),
+                    subtitle = stringResource(R.string.about_me_github_sub),
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        openUrl(context, GITHUB_PROFILE_URL)
+                    },
+                )
+                AboutMeRow(
+                    iconRes = R.drawable.rounded_content_copy_24,
+                    title = stringResource(R.string.about_me_email_title),
+                    subtitle = stringResource(R.string.about_me_email_sub),
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        val cm = context.getSystemService(ClipboardManager::class.java)
+                        cm?.setPrimaryClip(ClipData.newPlainText("BTL-link Email", DEV_EMAIL))
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.action_copy_clipboard),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                        openUrl(context, "mailto:$DEV_EMAIL")
+                    },
+                )
+            }
+
+            Button(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.action_close))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AboutMeRow(
+    @DrawableRes iconRes: Int,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.extraSmall)
+            .background(MaterialTheme.colorScheme.surfaceBright)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(
+            painter = painterResource(id = iconRes),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(20.dp),
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
