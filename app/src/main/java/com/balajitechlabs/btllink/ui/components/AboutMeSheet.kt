@@ -7,17 +7,22 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,15 +47,24 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
+import kotlinx.coroutines.launch
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -86,6 +100,10 @@ fun AboutMeFooter(
     val view = LocalView.current
     val scheme = MaterialTheme.colorScheme
     val cookieShape = MaterialShapes.Cookie12Sided.toShape()
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val pullThresholdPx = with(density) { 36.dp.toPx() }
+    val pullOffset = remember { Animatable(0f) }
 
     val spinTransition = rememberInfiniteTransition(label = "recordSpin")
     val recordRotation by spinTransition.animateFloat(
@@ -97,13 +115,99 @@ fun AboutMeFooter(
         ),
         label = "recordAngle",
     )
+    val curveShimmer by spinTransition.animateFloat(
+        initialValue = -0.3f,
+        targetValue = 1.3f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2800, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "curveShimmer",
+    )
+    val curveWave by spinTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2400, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "curveWave",
+    )
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 8.dp),
+            .pointerInput(Unit) {
+                detectVerticalDragGestures(
+                    onDragEnd = {
+                        if (pullOffset.value <= -pullThresholdPx) {
+                            HapticUtil.performVirtualKeyHaptic(view)
+                            onOpenAboutMe()
+                        }
+                        scope.launch {
+                            pullOffset.animateTo(
+                                0f,
+                                spring(
+                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                    stiffness = Spring.StiffnessMedium,
+                                ),
+                            )
+                        }
+                    },
+                    onDragCancel = {
+                        scope.launch { pullOffset.animateTo(0f, spring()) }
+                    },
+                    onVerticalDrag = { _, dragAmount ->
+                        scope.launch {
+                            val next = (pullOffset.value + dragAmount).coerceIn(-pullThresholdPx * 1.5f, 16f)
+                            pullOffset.snapTo(next)
+                        }
+                    },
+                )
+            }
+            .graphicsLayer {
+                translationY = pullOffset.value * 0.45f
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // QuickDash-style shimmering curved divider line
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(44.dp),
+        ) {
+            val dynamicSag = size.height * (1.05f + 0.16f * curveWave) + (-pullOffset.value * 0.25f)
+            val path = Path().apply {
+                moveTo(0f, 6.dp.toPx())
+                quadraticTo(
+                    size.width / 2f,
+                    dynamicSag,
+                    size.width,
+                    6.dp.toPx(),
+                )
+            }
+            val shimmerX = size.width * curveShimmer
+            val shimmerWidth = size.width * 0.32f
+            drawPath(
+                path = path,
+                brush = Brush.horizontalGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        scheme.primary.copy(alpha = 0.28f),
+                        scheme.tertiary.copy(alpha = 0.85f),
+                        scheme.primary,
+                        scheme.primary.copy(alpha = 0.28f),
+                        Color.Transparent,
+                    ),
+                    startX = shimmerX - shimmerWidth,
+                    endX = shimmerX + shimmerWidth,
+                ),
+                style = Stroke(width = 3.5.dp.toPx(), cap = StrokeCap.Round),
+            )
+        }
+
+        Spacer(Modifier.height(4.dp))
+
         Text(
             text = stringResource(R.string.about_me_label),
             style = MaterialTheme.typography.labelLarge,

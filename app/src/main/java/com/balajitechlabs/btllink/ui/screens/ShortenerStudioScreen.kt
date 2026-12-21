@@ -370,14 +370,10 @@ fun ShortenerStudioScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.btl_link_logo),
-                            contentDescription = stringResource(R.string.app_name),
-                            tint = MaterialTheme.colorScheme.primary,
+                        Box(
                             modifier = Modifier
                                 .size(60.dp)
                                 .graphicsLayer {
-                                    rotationZ = idleRotation + logoRotation
                                     scaleX = logoScale * logoBreath
                                     scaleY = logoScale * logoBreath
                                 }
@@ -391,7 +387,23 @@ fun ShortenerStudioScreen(
                                         logoPressed = false
                                     }
                                 },
-                        )
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.btl_logo_outer),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer { rotationZ = idleRotation + logoRotation },
+                            )
+                            Icon(
+                                painter = painterResource(id = R.drawable.btl_logo_b),
+                                contentDescription = stringResource(R.string.app_name),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
                         Text(
                             text = stringResource(R.string.app_name),
                             style = MaterialTheme.typography.titleLarge,

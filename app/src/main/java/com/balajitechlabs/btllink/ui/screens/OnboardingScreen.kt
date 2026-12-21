@@ -220,17 +220,27 @@ fun OnboardingScreen(
                     when (page) {
                         // 1. Welcome
                         0 -> {
-                            Icon(
-                                painter = painterResource(id = R.drawable.btl_link_logo),
-                                contentDescription = stringResource(R.string.app_name),
-                                tint = scheme.primary,
+                            Box(
                                 modifier = Modifier
                                     .size(96.dp)
-                                    .graphicsLayer {
-                                        translationY = logoFloat
-                                        rotationZ = logoSpin
-                                    },
-                            )
+                                    .graphicsLayer { translationY = logoFloat },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.btl_logo_outer),
+                                    contentDescription = null,
+                                    tint = scheme.primary,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .graphicsLayer { rotationZ = logoSpin },
+                                )
+                                Icon(
+                                    painter = painterResource(id = R.drawable.btl_logo_b),
+                                    contentDescription = stringResource(R.string.app_name),
+                                    tint = scheme.primary,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
                             Spacer(modifier = Modifier.height(24.dp))
                             Text(
                                 text = stringResource(R.string.onboarding_welcome_title),
