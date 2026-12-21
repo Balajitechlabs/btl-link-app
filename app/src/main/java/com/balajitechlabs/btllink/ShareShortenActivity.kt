@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -128,6 +129,7 @@ private fun StandaloneShareSheet(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
 
@@ -229,8 +231,8 @@ private fun StandaloneShareSheet(
                             },
                             labelProvider = {
                                 when (it) {
-                                    0 -> context.getString(R.string.shorten_tab_create)
-                                    else -> "${context.getString(R.string.shorten_tab_history)} (${historyList.size})"
+                                    0 -> resources.getString(R.string.shorten_tab_create)
+                                    else -> "${resources.getString(R.string.shorten_tab_history)} (${historyList.size})"
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
@@ -432,20 +434,20 @@ private fun StandaloneShareSheet(
                     isLoading = isShortening,
                     onClick = {
                         if (urlInput.isBlank()) {
-                            errorMessage = context.getString(R.string.shorten_error_invalid_url)
+                            errorMessage = resources.getString(R.string.shorten_error_invalid_url)
                             return@ShortenPrimaryButton
                         }
                         if (!isMinimalMode) {
                             if (aliasAvailability == UrlShortener.AliasAvailability.INVALID) {
-                                errorMessage = context.getString(R.string.shorten_error_invalid_alias)
+                                errorMessage = resources.getString(R.string.shorten_error_invalid_alias)
                                 return@ShortenPrimaryButton
                             }
                             if (aliasAvailability == UrlShortener.AliasAvailability.TAKEN) {
-                                errorMessage = context.getString(R.string.shorten_error_slug_conflict)
+                                errorMessage = resources.getString(R.string.shorten_error_slug_conflict)
                                 return@ShortenPrimaryButton
                             }
                             if (aliasAvailability == UrlShortener.AliasAvailability.RESERVED) {
-                                errorMessage = context.getString(R.string.shorten_error_reserved_alias)
+                                errorMessage = resources.getString(R.string.shorten_error_reserved_alias)
                                 return@ShortenPrimaryButton
                             }
                         }
@@ -472,12 +474,12 @@ private fun StandaloneShareSheet(
                                 if (UrlShortener.isAutoCopyEnabled(context)) {
                                     Toast.makeText(
                                         context,
-                                        context.getString(R.string.action_copy_clipboard),
+                                        resources.getString(R.string.action_copy_clipboard),
                                         Toast.LENGTH_SHORT,
                                     ).show()
                                 }
                             } catch (e: Exception) {
-                                errorMessage = context.getString(UrlShortener.mapErrorStringRes(e))
+                                errorMessage = resources.getString(UrlShortener.mapErrorStringRes(e))
                             } finally {
                                 isShortening = false
                             }

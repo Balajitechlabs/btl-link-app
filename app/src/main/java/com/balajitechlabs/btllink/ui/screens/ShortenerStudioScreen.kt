@@ -52,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -94,6 +95,7 @@ fun ShortenerStudioScreen(
     initialUrl: String = "",
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val view = LocalView.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
@@ -440,7 +442,7 @@ fun ShortenerStudioScreen(
                                     } else {
                                         Toast.makeText(
                                             context,
-                                            context.getString(R.string.shorten_qs_no_url_clipboard),
+                                            resources.getString(R.string.shorten_qs_no_url_clipboard),
                                             Toast.LENGTH_SHORT,
                                         ).show()
                                     }
@@ -675,19 +677,19 @@ fun ShortenerStudioScreen(
                         isLoading = isShortening,
                         onClick = {
                             if (urlInput.isBlank()) {
-                                errorMessage = context.getString(R.string.shorten_error_invalid_url)
+                                errorMessage = resources.getString(R.string.shorten_error_invalid_url)
                                 return@ShortenPrimaryButton
                             }
                             if (aliasAvailability == UrlShortener.AliasAvailability.INVALID) {
-                                errorMessage = context.getString(R.string.shorten_error_invalid_alias)
+                                errorMessage = resources.getString(R.string.shorten_error_invalid_alias)
                                 return@ShortenPrimaryButton
                             }
                             if (aliasAvailability == UrlShortener.AliasAvailability.TAKEN) {
-                                errorMessage = context.getString(R.string.shorten_error_slug_conflict)
+                                errorMessage = resources.getString(R.string.shorten_error_slug_conflict)
                                 return@ShortenPrimaryButton
                             }
                             if (aliasAvailability == UrlShortener.AliasAvailability.RESERVED) {
-                                errorMessage = context.getString(R.string.shorten_error_reserved_alias)
+                                errorMessage = resources.getString(R.string.shorten_error_reserved_alias)
                                 return@ShortenPrimaryButton
                             }
                             isShortening = true
@@ -714,12 +716,12 @@ fun ShortenerStudioScreen(
                                     if (UrlShortener.isAutoCopyEnabled(context)) {
                                         Toast.makeText(
                                             context,
-                                            context.getString(R.string.action_copy_clipboard),
+                                            resources.getString(R.string.action_copy_clipboard),
                                             Toast.LENGTH_SHORT,
                                         ).show()
                                     }
                                 } catch (e: Exception) {
-                                    errorMessage = context.getString(UrlShortener.mapErrorStringRes(e))
+                                    errorMessage = resources.getString(UrlShortener.mapErrorStringRes(e))
                                 } finally {
                                     isShortening = false
                                 }

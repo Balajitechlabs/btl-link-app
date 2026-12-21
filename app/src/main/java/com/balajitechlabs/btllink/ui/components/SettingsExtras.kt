@@ -43,7 +43,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
+import java.util.Locale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -463,13 +465,14 @@ fun UpdateReleaseDialog(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var isDownloading by remember { mutableStateOf(false) }
     var downloadProgress by remember { mutableFloatStateOf(0f) }
 
     val sizeLabel = if (info.apkSizeBytes > 0L) {
         val mb = info.apkSizeBytes / (1024f * 1024f)
-        String.format(" • %.1f MB", mb)
+        String.format(Locale.US, " • %.1f MB", mb)
     } else {
         ""
     }
@@ -543,7 +546,7 @@ fun UpdateReleaseDialog(
                         if (!AppUpdater.canInstallUnknownApps(context)) {
                             Toast.makeText(
                                 context,
-                                context.getString(R.string.update_install_permission_needed),
+                                resources.getString(R.string.update_install_permission_needed),
                                 Toast.LENGTH_LONG,
                             ).show()
                             AppUpdater.openInstallUnknownAppsSettings(context)
@@ -566,7 +569,7 @@ fun UpdateReleaseDialog(
                                 isDownloading = false
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.update_download_failed),
+                                    resources.getString(R.string.update_download_failed),
                                     Toast.LENGTH_LONG,
                                 ).show()
                             }
@@ -603,6 +606,7 @@ fun AppUpdateSection(
     onUpdateFound: ((AppUpdater.UpdateInfo) -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
 
@@ -674,19 +678,19 @@ fun AppUpdateSection(
                     onClick = {
                         HapticUtil.performVirtualKeyHaptic(view)
                         isChecking = true
-                        statusText = context.getString(R.string.update_checking)
+                        statusText = resources.getString(R.string.update_checking)
                         scope.launch {
                             when (val result = AppUpdater.checkForUpdates()) {
                                 is AppUpdater.CheckResult.UpdateAvailable -> {
                                     availableUpdate = result.info
                                     onUpdateFound?.invoke(result.info)
-                                    statusText = context.getString(
+                                    statusText = resources.getString(
                                         R.string.update_available_title,
                                         result.info.versionName,
                                     )
                                 }
                                 is AppUpdater.CheckResult.UpToDate -> {
-                                    statusText = context.getString(
+                                    statusText = resources.getString(
                                         R.string.update_up_to_date,
                                         result.currentVersion,
                                     )

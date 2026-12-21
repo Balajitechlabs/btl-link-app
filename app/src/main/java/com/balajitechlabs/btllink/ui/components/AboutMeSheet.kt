@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -178,6 +179,7 @@ fun AboutMeSheet(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val view = LocalView.current
     val scheme = MaterialTheme.colorScheme
     val cookieShape = MaterialShapes.Cookie12Sided.toShape()
@@ -341,7 +343,7 @@ fun AboutMeSheet(
                         cm?.setPrimaryClip(ClipData.newPlainText("BTL-link Email", DEV_EMAIL))
                         Toast.makeText(
                             context,
-                            context.getString(R.string.action_copy_clipboard),
+                            resources.getString(R.string.action_copy_clipboard),
                             Toast.LENGTH_SHORT,
                         ).show()
                         openUrl(context, "mailto:$DEV_EMAIL")

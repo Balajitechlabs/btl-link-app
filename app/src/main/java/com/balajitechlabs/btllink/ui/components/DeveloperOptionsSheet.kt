@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -104,6 +105,7 @@ fun DeveloperOptionsSheet(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val scheme = MaterialTheme.colorScheme
@@ -381,7 +383,7 @@ fun DeveloperOptionsSheet(
                             cm?.setPrimaryClip(ClipData.newPlainText("BTL-link Diagnostics", diagnosticsText))
                             Toast.makeText(
                                 context,
-                                context.getString(R.string.action_copy_clipboard),
+                                resources.getString(R.string.action_copy_clipboard),
                                 Toast.LENGTH_SHORT,
                             ).show()
                         },

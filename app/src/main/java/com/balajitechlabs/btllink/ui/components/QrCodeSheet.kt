@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -53,6 +54,7 @@ fun QrCodeSheet(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val view = LocalView.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -136,7 +138,7 @@ fun QrCodeSheet(
                             }
                             context.startActivity(Intent.createChooser(sendIntent, null))
                         } catch (_: Exception) {
-                            Toast.makeText(context, context.getString(R.string.error_share_qr_image), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, resources.getString(R.string.error_share_qr_image), Toast.LENGTH_SHORT).show()
                         }
                     },
                     modifier = Modifier.weight(1f).height(48.dp),
@@ -161,12 +163,12 @@ fun QrCodeSheet(
                             if (qrUri != null) {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                 clipboard.setPrimaryClip(ClipData.newUri(context.contentResolver, "QR Code Image", qrUri))
-                                Toast.makeText(context, context.getString(R.string.qr_copied_success), Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, resources.getString(R.string.qr_copied_success), Toast.LENGTH_SHORT).show()
                             } else {
-                                Toast.makeText(context, context.getString(R.string.error_could_not_copy), Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, resources.getString(R.string.error_could_not_copy), Toast.LENGTH_SHORT).show()
                             }
                         } catch (_: Exception) {
-                            Toast.makeText(context, context.getString(R.string.error_could_not_copy), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, resources.getString(R.string.error_could_not_copy), Toast.LENGTH_SHORT).show()
                         }
                     },
                     modifier = Modifier.weight(1f).height(48.dp),
@@ -189,7 +191,7 @@ fun QrCodeSheet(
                         val success = QrCodeGenerator.saveQrImage(context, qrBitmap)
                         Toast.makeText(
                             context,
-                            context.getString(if (success) R.string.qr_saved_success else R.string.error_save_qr_image),
+                            resources.getString(if (success) R.string.qr_saved_success else R.string.error_save_qr_image),
                             Toast.LENGTH_SHORT,
                         ).show()
                     },

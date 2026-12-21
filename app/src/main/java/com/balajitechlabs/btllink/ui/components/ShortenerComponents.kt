@@ -52,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -366,6 +367,7 @@ fun ShortLinkHistorySection(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
 
@@ -423,7 +425,7 @@ fun ShortLinkHistorySection(
                             onHistoryChanged()
                             Toast.makeText(
                                 context,
-                                context.getString(
+                                resources.getString(
                                     if (ok) R.string.shorten_delete_db_success else R.string.shorten_delete_db_failed,
                                 ),
                                 Toast.LENGTH_SHORT,
@@ -514,7 +516,7 @@ fun ShortLinkHistorySection(
                                 onHistoryChanged()
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.shorten_removed_history),
+                                    resources.getString(R.string.shorten_removed_history),
                                     Toast.LENGTH_SHORT,
                                 ).show()
                             }
@@ -579,7 +581,7 @@ fun ShortLinkHistorySection(
                                         onHistoryChanged()
                                         Toast.makeText(
                                             context,
-                                            context.getString(R.string.shorten_removed_history),
+                                            resources.getString(R.string.shorten_removed_history),
                                             Toast.LENGTH_SHORT,
                                         ).show()
                                     } else {
