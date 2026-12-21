@@ -200,4 +200,19 @@
     <string name="shorten_cleaned_expired_count">Removed %1$d expired links</string>
     <string name="shorten_history_no_matches">No matching links</string>
     <string name="shorten_toggle_passcode_visibility">Toggle passcode visibility</string>
+
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_agree">Agree &amp; Continue</string>
+    <string name="onboarding_get_started">Get Started</string>
+    <string name="onboarding_welcome_title">BTL-link</string>
+    <string name="onboarding_welcome_desc">Temporary short links with built-in timers. Fast, minimal, and monochrome.</string>
+    <string name="onboarding_privacy_title">Privacy &amp; Terms</string>
+    <string name="onboarding_privacy_desc">Built to stay lightweight and respect your privacy.</string>
+    <string name="onboarding_permissions_title">Quick Permissions</string>
+    <string name="onboarding_permissions_desc">Optional. You can change these anytime in Settings.</string>
+    <string name="onboarding_ready_title">You’re All Set</string>
+    <string name="onboarding_ready_desc">Share any link, use the Quick Settings tile, or trigger from Essentials.</string>
+    <string name="dev_replay_onboarding_title">Replay Onboarding</string>
+    <string name="dev_replay_onboarding_sub">Preview the 4-step welcome flow</string>
 </resources>

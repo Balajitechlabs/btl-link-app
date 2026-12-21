@@ -478,8 +478,9 @@ fun ShortenerStudioScreen(
                     .fillMaxWidth()
                     .weight(1f)
                     .progressiveEdgeFade(
-                        topHeight = 20.dp,
-                        bottomHeight = 96.dp,
+                        fadeColor = MaterialTheme.colorScheme.surfaceContainer,
+                        topHeight = 12.dp,
+                        bottomHeight = 56.dp,
                     ),
                 beyondViewportPageCount = 1,
             ) { page ->

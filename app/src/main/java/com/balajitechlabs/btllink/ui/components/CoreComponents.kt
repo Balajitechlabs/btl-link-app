@@ -275,29 +275,35 @@ fun BtlBottomSheet(
 }
 
 /**
- * Smooth progressive edge fade on top and bottom edges of scrollable content
- * using offscreen alpha masking (works cleanly across light, dark, and Pitch Black).
+ * Subtle top and bottom edge fade using surface-colored gradient overlays.
+ * Avoids offscreen DstIn masking so shadows and scrolling content stay crisp.
  */
 fun Modifier.progressiveEdgeFade(
-    topHeight: Dp = 20.dp,
-    bottomHeight: Dp = 96.dp,
-): Modifier = this
-    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-    .drawWithContent {
-        drawContent()
-        val h = size.height
-        if (h <= 0f) return@drawWithContent
-        val topPx = topHeight.toPx().coerceAtMost(h * 0.25f)
-        val bottomPx = bottomHeight.toPx().coerceAtMost(h * 0.3f)
-        val topFrac = (topPx / h).coerceIn(0f, 0.25f)
-        val bottomFrac = (bottomPx / h).coerceIn(0f, 0.3f)
+    fadeColor: Color,
+    topHeight: Dp = 12.dp,
+    bottomHeight: Dp = 56.dp,
+): Modifier = this.drawWithContent {
+    drawContent()
+    val h = size.height
+    if (h <= 0f) return@drawWithContent
+    val topPx = topHeight.toPx().coerceAtMost(h * 0.15f)
+    val bottomPx = bottomHeight.toPx().coerceAtMost(h * 0.2f)
+    if (topPx > 0f) {
         drawRect(
             brush = Brush.verticalGradient(
-                0f to Color.Transparent,
-                topFrac to Color.Black,
-                (1f - bottomFrac) to Color.Black,
-                1f to Color.Transparent,
+                colors = listOf(fadeColor, fadeColor.copy(alpha = 0f)),
+                startY = 0f,
+                endY = topPx,
             ),
-            blendMode = BlendMode.DstIn,
         )
     }
+    if (bottomPx > 0f) {
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(fadeColor.copy(alpha = 0f), fadeColor),
+                startY = h - bottomPx,
+                endY = h,
+            ),
+        )
+    }
+}

@@ -204,6 +204,17 @@ fun DeveloperOptionsSheet(
                     },
                 )
 
+                DevActionRow(
+                    iconRes = R.drawable.rounded_visibility_24,
+                    title = stringResource(R.string.dev_replay_onboarding_title),
+                    subtitle = stringResource(R.string.dev_replay_onboarding_sub),
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        onDismiss()
+                        UrlShortener.setOnboardingCompleted(context, false)
+                    },
+                )
+
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
