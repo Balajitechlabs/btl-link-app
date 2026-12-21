@@ -29,6 +29,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
@@ -646,24 +647,45 @@ fun UpdateBottomSheet(
                         }
                     }
 
-                    is AppUpdater.CheckResult.UpToDate -> {
+                    is AppUpdater.CheckResult.TestingBuild -> {
                         Icon(
-                            painter = painterResource(id = R.drawable.rounded_check_24),
+                            painter = painterResource(id = R.drawable.rounded_bolt_24),
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.size(32.dp),
+                            tint = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.size(30.dp),
                         )
                         Text(
-                            text = stringResource(R.string.update_up_to_date, checkResult.currentVersion),
-                            style = MaterialTheme.typography.titleLarge,
+                            text = "Testing Build",
+                            style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
                         )
-                        Text(
-                            text = "${AppUpdater.GITHUB_OWNER}/${AppUpdater.GITHUB_REPO}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                        ) {
+                            Text(
+                                text = "v${checkResult.currentVersion} (latest release: v${checkResult.latestVersion})",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                            )
+                        }
+                        RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(MaterialTheme.shapes.extraSmall)
+                                    .background(MaterialTheme.colorScheme.surfaceBright)
+                                    .padding(16.dp),
+                            ) {
+                                Text(
+                                    text = checkResult.latestNotes,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                        }
                         Button(
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.fillMaxWidth().height(50.dp),
@@ -679,7 +701,56 @@ fun UpdateBottomSheet(
                             modifier = Modifier.fillMaxWidth().height(48.dp),
                             onClick = {
                                 HapticUtil.performVirtualKeyHaptic(view)
-                                openExternalUrl(context, AppUpdater.RELEASES_URL)
+                                openExternalUrl(context, checkResult.htmlUrl)
+                            },
+                        ) {
+                            Text(stringResource(R.string.update_open_releases))
+                        }
+                    }
+
+                    is AppUpdater.CheckResult.UpToDate -> {
+                        Icon(
+                            painter = painterResource(id = R.drawable.rounded_check_24),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.size(32.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.update_up_to_date, checkResult.currentVersion),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(MaterialTheme.shapes.extraSmall)
+                                    .background(MaterialTheme.colorScheme.surfaceBright)
+                                    .padding(16.dp),
+                            ) {
+                                Text(
+                                    text = checkResult.latestNotes,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                        }
+                        Button(
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth().height(50.dp),
+                            onClick = {
+                                HapticUtil.performVirtualKeyHaptic(view)
+                                onDismiss()
+                            },
+                        ) {
+                            Text(stringResource(R.string.action_close))
+                        }
+                        FilledTonalButton(
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                            onClick = {
+                                HapticUtil.performVirtualKeyHaptic(view)
+                                openExternalUrl(context, checkResult.htmlUrl)
                             },
                         ) {
                             Text(stringResource(R.string.update_open_releases))
@@ -745,7 +816,6 @@ fun UpdateBottomSheet(
 fun AppUpdateSection(
     onUpdateFound: ((AppUpdater.UpdateInfo) -> Unit)? = null,
 ) {
-    val context = LocalContext.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
 
@@ -803,14 +873,19 @@ fun AppUpdateSection(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            FilledTonalButton(
+            FilledTonalIconButton(
                 onClick = {
                     HapticUtil.performVirtualKeyHaptic(view)
-                    openExternalUrl(context, AppUpdater.RELEASES_URL)
+                    triggerCheck()
                 },
-                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.size(40.dp),
+                shape = CircleShape,
             ) {
-                Text(stringResource(R.string.update_open_releases))
+                Icon(
+                    painter = painterResource(id = R.drawable.rounded_download_24),
+                    contentDescription = stringResource(R.string.update_check_title),
+                    modifier = Modifier.size(20.dp),
+                )
             }
         }
     }

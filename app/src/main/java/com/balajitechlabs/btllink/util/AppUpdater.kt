@@ -35,7 +35,13 @@ object AppUpdater {
 
     sealed class CheckResult {
         data class UpdateAvailable(val info: UpdateInfo) : CheckResult()
-        data class UpToDate(val currentVersion: String) : CheckResult()
+        data class UpToDate(val currentVersion: String, val latestNotes: String, val htmlUrl: String) : CheckResult()
+        data class TestingBuild(
+            val currentVersion: String,
+            val latestVersion: String,
+            val latestNotes: String,
+            val htmlUrl: String,
+        ) : CheckResult()
         data class NoReleaseYet(val message: String) : CheckResult()
         data class Error(val message: String) : CheckResult()
     }
@@ -69,9 +75,24 @@ object AppUpdater {
 
             val remoteVersion = normalizeVersion(tagName)
             val currentVersion = normalizeVersion(BuildConfig.VERSION_NAME)
+            val releaseNotes = json.optString("body").ifBlank { "No release notes provided." }
+            val htmlUrl = json.optString("html_url").ifBlank { RELEASES_URL }
+
+            if (isNewerVersion(currentVersion, remoteVersion)) {
+                return@withContext CheckResult.TestingBuild(
+                    currentVersion = BuildConfig.VERSION_NAME,
+                    latestVersion = remoteVersion,
+                    latestNotes = releaseNotes,
+                    htmlUrl = htmlUrl,
+                )
+            }
 
             if (!isNewerVersion(remoteVersion, currentVersion)) {
-                return@withContext CheckResult.UpToDate(BuildConfig.VERSION_NAME)
+                return@withContext CheckResult.UpToDate(
+                    currentVersion = BuildConfig.VERSION_NAME,
+                    latestNotes = releaseNotes,
+                    htmlUrl = htmlUrl,
+                )
             }
 
             var apkUrl: String? = null
@@ -98,8 +119,8 @@ object AppUpdater {
                 UpdateInfo(
                     versionName = remoteVersion,
                     tagName = tagName,
-                    releaseNotes = json.optString("body").ifBlank { "No release notes provided." },
-                    htmlUrl = json.optString("html_url").ifBlank { RELEASES_URL },
+                    releaseNotes = releaseNotes,
+                    htmlUrl = htmlUrl,
                     apkDownloadUrl = apkUrl,
                     apkFileName = apkName,
                     apkSizeBytes = apkSize,

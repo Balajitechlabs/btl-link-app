@@ -262,6 +262,7 @@ fun DeveloperOptionsSheet(
                             scope.launch {
                                 updateStatus = when (val res = AppUpdater.checkForUpdates()) {
                                     is AppUpdater.CheckResult.UpdateAvailable -> "Update available: ${res.info.tagName}"
+                                    is AppUpdater.CheckResult.TestingBuild -> "Testing build v${res.currentVersion} (latest: v${res.latestVersion})"
                                     is AppUpdater.CheckResult.UpToDate -> "Up to date (v${res.currentVersion})"
                                     is AppUpdater.CheckResult.NoReleaseYet -> res.message
                                     is AppUpdater.CheckResult.Error -> "Error: ${res.message}"
