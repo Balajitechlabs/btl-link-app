@@ -62,6 +62,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
 import com.balajitechlabs.btllink.data.UrlShortener
 import com.balajitechlabs.btllink.ui.components.BtlBottomSheet
 import com.balajitechlabs.btllink.ui.components.ExpandableOptionalSection
@@ -82,6 +83,7 @@ import kotlinx.coroutines.launch
 class ShareShortenActivity : ComponentActivity() {
     companion object {
         const val ACTION_ESSENTIALS_SHORTEN_LINK = "com.sameerasw.essentials.action.SHORTEN_LINK"
+        const val EXTRA_DIRECT_SHORTEN = "com.sameerasw.essentials.extra.DIRECT_SHORTEN"
         const val EXTRA_EXPIRATION = "com.sameerasw.essentials.extra.EXPIRATION"
         const val EXTRA_AUTO_COPY = "com.sameerasw.essentials.extra.AUTO_COPY"
         const val EXTRA_FROM_CLIPBOARD = "extra_from_clipboard"
@@ -202,6 +204,42 @@ class ShareShortenActivity : ComponentActivity() {
             intent.getBooleanExtra(EXTRA_AUTO_COPY, true)
         } else {
             null
+        }
+
+        val directShorten = intent.getBooleanExtra(EXTRA_DIRECT_SHORTEN, false)
+        if (directShorten) {
+            val expiration = requestedExpiration ?: UrlShortener.getDefaultExpiration(this)
+            val shouldCopy = autoCopyOverride ?: UrlShortener.isAutoCopyEnabled(this)
+            lifecycleScope.launch {
+                try {
+                    UrlShortener.shortenUrl(
+                        url = targetUrl,
+                        expiration = expiration,
+                        customSlug = null,
+                        passcode = null,
+                        stripTrackingOverride = null,
+                        context = this@ShareShortenActivity,
+                        clientAppHeader = if (isEssentialsIntent) "Essentials" else "BTL-link",
+                        autoCopyOnSuccess = shouldCopy,
+                    )
+                    if (shouldCopy) {
+                        Toast.makeText(
+                            this@ShareShortenActivity,
+                            getString(R.string.action_copy_clipboard),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                } catch (e: Exception) {
+                    Toast.makeText(
+                        this@ShareShortenActivity,
+                        getString(UrlShortener.mapErrorStringRes(e)),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                } finally {
+                    finish()
+                }
+            }
+            return false
         }
 
         incomingRequest = IncomingRequest(

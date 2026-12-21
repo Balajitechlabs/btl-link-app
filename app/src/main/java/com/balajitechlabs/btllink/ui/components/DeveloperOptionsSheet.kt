@@ -372,6 +372,80 @@ fun DeveloperOptionsSheet(
                 }
             }
 
+            DevSectionLabel("Essentials Intents")
+            val pkg = BuildConfig.APPLICATION_ID
+            val action = ShareShortenActivity.ACTION_ESSENTIALS_SHORTEN_LINK
+            val directAdb = "adb shell am start -a $action -p $pkg --es android.intent.extra.TEXT \"https://example.com\" --ez ${ShareShortenActivity.EXTRA_DIRECT_SHORTEN} true --es ${ShareShortenActivity.EXTRA_EXPIRATION} \"24h\" --ez ${ShareShortenActivity.EXTRA_AUTO_COPY} true"
+            val sheetAdb = "adb shell am start -a $action -p $pkg --es android.intent.extra.TEXT \"https://example.com\" --ez ${ShareShortenActivity.EXTRA_DIRECT_SHORTEN} false"
+            val settingsAdb = "adb shell am start -n $pkg/.MainActivity --ez ${com.balajitechlabs.btllink.MainActivity.EXTRA_ESSENTIALS_OPEN_SETTINGS} true"
+
+            RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
+                DevIntentCard(
+                    title = "Direct Shorten",
+                    adbCommand = directAdb,
+                    onCopy = { cmd ->
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        val cm = context.getSystemService(ClipboardManager::class.java)
+                        cm?.setPrimaryClip(ClipData.newPlainText("Direct Shorten ADB", cmd))
+                        Toast.makeText(context, resources.getString(R.string.action_copy_clipboard), Toast.LENGTH_SHORT).show()
+                    },
+                    onTest = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        val i = Intent(action)
+                            .setPackage(pkg)
+                            .putExtra(Intent.EXTRA_TEXT, "https://github.com/balajitechlabs/btl-link-app")
+                            .putExtra(ShareShortenActivity.EXTRA_DIRECT_SHORTEN, true)
+                            .putExtra(ShareShortenActivity.EXTRA_EXPIRATION, "24h")
+                            .putExtra(ShareShortenActivity.EXTRA_AUTO_COPY, true)
+                            .putExtra(ShareShortenActivity.EXTRA_IS_TEST, true)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        onDismiss()
+                        runCatching { context.startActivity(i) }
+                    },
+                )
+
+                DevIntentCard(
+                    title = "Open Sheet",
+                    adbCommand = sheetAdb,
+                    onCopy = { cmd ->
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        val cm = context.getSystemService(ClipboardManager::class.java)
+                        cm?.setPrimaryClip(ClipData.newPlainText("Open Sheet ADB", cmd))
+                        Toast.makeText(context, resources.getString(R.string.action_copy_clipboard), Toast.LENGTH_SHORT).show()
+                    },
+                    onTest = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        val i = Intent(action)
+                            .setPackage(pkg)
+                            .putExtra(Intent.EXTRA_TEXT, "https://github.com/balajitechlabs/btl-link-app?utm_source=essentials")
+                            .putExtra(ShareShortenActivity.EXTRA_DIRECT_SHORTEN, false)
+                            .putExtra(ShareShortenActivity.EXTRA_IS_TEST, true)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        onDismiss()
+                        runCatching { context.startActivity(i) }
+                    },
+                )
+
+                DevIntentCard(
+                    title = "Open Settings",
+                    adbCommand = settingsAdb,
+                    onCopy = { cmd ->
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        val cm = context.getSystemService(ClipboardManager::class.java)
+                        cm?.setPrimaryClip(ClipData.newPlainText("Open Settings ADB", cmd))
+                        Toast.makeText(context, resources.getString(R.string.action_copy_clipboard), Toast.LENGTH_SHORT).show()
+                    },
+                    onTest = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        val i = Intent(context, com.balajitechlabs.btllink.MainActivity::class.java)
+                            .putExtra(com.balajitechlabs.btllink.MainActivity.EXTRA_ESSENTIALS_OPEN_SETTINGS, true)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        onDismiss()
+                        runCatching { context.startActivity(i) }
+                    },
+                )
+            }
+
             DevSectionLabel(stringResource(R.string.dev_options_section_diagnostics))
             RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
                 Column(
@@ -463,6 +537,45 @@ private fun DevActionRow(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+@Composable
+private fun DevIntentCard(
+    title: String,
+    adbCommand: String,
+    onCopy: (String) -> Unit,
+    onTest: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.extraSmall)
+            .background(scheme.surfaceBright)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium,
+            color = scheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        FilledTonalButton(
+            onClick = { onCopy(adbCommand) },
+            shape = RoundedCornerShape(12.dp),
+        ) {
+            Text("Copy")
+        }
+        Button(
+            onClick = onTest,
+            shape = RoundedCornerShape(12.dp),
+        ) {
+            Text("Run")
         }
     }
 }

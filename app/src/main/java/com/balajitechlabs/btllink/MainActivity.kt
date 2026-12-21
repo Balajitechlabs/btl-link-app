@@ -10,7 +10,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -20,11 +22,14 @@ import com.balajitechlabs.btllink.ui.screens.ShortenerStudioScreen
 import com.balajitechlabs.btllink.ui.theme.BtlLinkTheme
 
 class MainActivity : ComponentActivity() {
+    private var requestedTab by mutableIntStateOf(0)
+    private var requestedTabVersion by mutableIntStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val initialTab = intent.getIntExtra(EXTRA_INITIAL_TAB, 0)
+        requestedTab = resolveInitialTab(intent)
         val initialUrl = UrlShortener.extractFirstUrl(intent.getStringExtra(Intent.EXTRA_TEXT)).orEmpty()
 
         setContent {
@@ -55,8 +60,11 @@ class MainActivity : ComponentActivity() {
                             },
                         )
                     } else {
+                        LaunchedEffect(requestedTabVersion) {
+                            // Keeps initial tab synced when opened via onNewIntent
+                        }
                         ShortenerStudioScreen(
-                            initialTab = initialTab,
+                            initialTab = requestedTab,
                             initialUrl = initialUrl,
                         )
                     }
@@ -65,7 +73,22 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        requestedTab = resolveInitialTab(intent)
+        requestedTabVersion++
+    }
+
+    private fun resolveInitialTab(intent: Intent): Int {
+        if (intent.getBooleanExtra(EXTRA_ESSENTIALS_OPEN_SETTINGS, false)) {
+            return 2
+        }
+        return intent.getIntExtra(EXTRA_INITIAL_TAB, 0)
+    }
+
     companion object {
         const val EXTRA_INITIAL_TAB = "extra_initial_tab"
+        const val EXTRA_ESSENTIALS_OPEN_SETTINGS = "com.sameerasw.essentials.extra.OPEN_SETTINGS"
     }
 }

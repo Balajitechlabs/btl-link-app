@@ -889,22 +889,6 @@ fun ShortenerStudioScreen(
                     )
 
                     RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
-                        val themeLabels = mapOf(
-                            UrlShortener.ThemeMode.SYSTEM to stringResource(R.string.theme_mode_system),
-                            UrlShortener.ThemeMode.LIGHT to stringResource(R.string.theme_mode_light),
-                            UrlShortener.ThemeMode.DARK to stringResource(R.string.theme_mode_dark),
-                        )
-                        SegmentedPicker(
-                            items = UrlShortener.ThemeMode.entries,
-                            selectedItem = themeMode,
-                            onItemSelected = { mode ->
-                                themeMode = mode
-                                UrlShortener.setThemeMode(context, mode)
-                            },
-                            labelProvider = { themeLabels[it] ?: it.key },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-
                         IconToggleItem(
                             iconRes = R.drawable.rounded_shield_24,
                             title = stringResource(R.string.settings_monochrome_title),
@@ -913,31 +897,6 @@ fun ShortenerStudioScreen(
                             onCheckedChange = {
                                 monochromeEnabled = it
                                 UrlShortener.setMonochromeEnabled(context, it)
-                            },
-                        )
-
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            IconToggleItem(
-                                iconRes = R.drawable.rounded_bolt_24,
-                                title = stringResource(R.string.settings_dynamic_color_title),
-                                description = stringResource(R.string.settings_dynamic_color_desc),
-                                isChecked = dynamicColorEnabled,
-                                enabled = !monochromeEnabled,
-                                onCheckedChange = {
-                                    dynamicColorEnabled = it
-                                    UrlShortener.setDynamicColorEnabled(context, it)
-                                },
-                            )
-                        }
-
-                        IconToggleItem(
-                            iconRes = R.drawable.rounded_visibility_24,
-                            title = stringResource(R.string.settings_pitch_black_title),
-                            description = stringResource(R.string.settings_pitch_black_desc),
-                            isChecked = pitchBlackEnabled,
-                            onCheckedChange = {
-                                pitchBlackEnabled = it
-                                UrlShortener.setPitchBlackEnabled(context, it)
                             },
                         )
                     }
