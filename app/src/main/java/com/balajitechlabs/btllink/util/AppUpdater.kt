@@ -127,17 +127,46 @@ object AppUpdater {
 
         var connection: HttpURLConnection? = null
         try {
-            connection = (URL(downloadUrl).openConnection() as HttpURLConnection).apply {
-                instanceFollowRedirects = true
-                connectTimeout = 15_000
-                readTimeout = 30_000
-                setRequestProperty("User-Agent", "BTL-link/${BuildConfig.VERSION_NAME}")
+            var currentUrl = downloadUrl
+            var redirects = 0
+            while (true) {
+                connection?.disconnect()
+                val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                    instanceFollowRedirects = false
+                    connectTimeout = 15_000
+                    readTimeout = 30_000
+                    setRequestProperty("User-Agent", "BTL-link/${BuildConfig.VERSION_NAME}")
+                }
+                connection = conn
+                val code = conn.responseCode
+                if (code in listOf(
+                        HttpURLConnection.HTTP_MOVED_PERM,
+                        HttpURLConnection.HTTP_MOVED_TEMP,
+                        HttpURLConnection.HTTP_SEE_OTHER,
+                        307,
+                        308,
+                    )
+                ) {
+                    val location = conn.getHeaderField("Location")
+                        ?: throw IllegalStateException("Redirect missing Location header")
+                    if (++redirects > 5) {
+                        throw IllegalStateException("Too many redirects while downloading update")
+                    }
+                    currentUrl = URL(URL(currentUrl), location).toString()
+                    continue
+                }
+                if (code != HttpURLConnection.HTTP_OK) {
+                    throw IllegalStateException("Download failed with HTTP $code")
+                }
+                break
             }
-            connection.connect()
-            val total = connection.contentLengthLong
-            var downloaded = 0L
 
-            connection.inputStream.use { input ->
+            val finalConn = connection!!
+            val total = finalConn.contentLengthLong
+            var downloaded = 0L
+            var lastReported = -1f
+
+            finalConn.inputStream.use { input ->
                 FileOutputStream(targetFile).use { output ->
                     val buffer = ByteArray(16 * 1024)
                     while (true) {
@@ -146,14 +175,27 @@ object AppUpdater {
                         output.write(buffer, 0, read)
                         downloaded += read
                         if (total > 0) {
-                            withContext(Dispatchers.Main) {
-                                onProgress((downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f))
+                            val progress = (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                            if (progress - lastReported >= 0.02f || progress >= 1f) {
+                                lastReported = progress
+                                withContext(Dispatchers.Main) {
+                                    onProgress(progress)
+                                }
                             }
                         }
                     }
+                    output.flush()
                 }
             }
+
+            if (targetFile.length() == 0L || (total > 0 && targetFile.length() != total)) {
+                targetFile.delete()
+                throw IllegalStateException("Downloaded APK is incomplete")
+            }
             targetFile
+        } catch (e: Exception) {
+            targetFile.delete()
+            throw e
         } finally {
             connection?.disconnect()
         }
