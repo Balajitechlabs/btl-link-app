@@ -207,13 +207,15 @@ fun EssentialsConnectionRow(
     val view = LocalView.current
     val status = remember(refreshKey) { EssentialsStatus.check(context) }
     val lastIntentMs = remember(refreshKey) { UrlShortener.getLastEssentialsIntentAt(context) }
-    val lastUsedText = remember(lastIntentMs) {
+    val lastIntentIsTest = remember(refreshKey) { UrlShortener.isLastEssentialsIntentTest(context) }
+    val lastUsedText = remember(lastIntentMs, lastIntentIsTest) {
         if (lastIntentMs > 0L) {
-            DateUtils.getRelativeTimeSpanString(
+            val rel = DateUtils.getRelativeTimeSpanString(
                 lastIntentMs,
                 System.currentTimeMillis(),
                 DateUtils.MINUTE_IN_MILLIS,
             ).toString()
+            if (lastIntentIsTest) "$rel (test)" else rel
         } else {
             null
         }

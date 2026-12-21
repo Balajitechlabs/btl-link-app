@@ -37,6 +37,7 @@ object UrlShortener {
     private const val PREF_KEY_SHARE_SHEET_HISTORY = "url_shortener_share_sheet_history"
     private const val PREF_KEY_SHARE_SHEET_SIMPLE = "url_shortener_share_sheet_simple"
     private const val PREF_KEY_LAST_ESSENTIALS_INTENT_AT = "last_essentials_intent_at"
+    private const val PREF_KEY_LAST_ESSENTIALS_INTENT_IS_TEST = "last_essentials_intent_is_test"
     private const val PREF_KEY_THEME_MODE = "app_theme_mode"
     private const val PREF_KEY_DYNAMIC_COLOR = "app_dynamic_color"
     private const val PREF_KEY_PITCH_BLACK = "app_pitch_black"
@@ -192,12 +193,22 @@ object UrlShortener {
         prefs(context).edit().putBoolean(PREF_KEY_SHARE_SHEET_SIMPLE, enabled).apply()
     }
 
-    fun recordEssentialsIntent(context: Context, timestampMs: Long = System.currentTimeMillis()) {
-        prefs(context).edit().putLong(PREF_KEY_LAST_ESSENTIALS_INTENT_AT, timestampMs).apply()
+    fun recordEssentialsIntent(
+        context: Context,
+        isTest: Boolean = false,
+        timestampMs: Long = System.currentTimeMillis(),
+    ) {
+        prefs(context).edit()
+            .putLong(PREF_KEY_LAST_ESSENTIALS_INTENT_AT, timestampMs)
+            .putBoolean(PREF_KEY_LAST_ESSENTIALS_INTENT_IS_TEST, isTest)
+            .apply()
     }
 
     fun getLastEssentialsIntentAt(context: Context): Long =
         prefs(context).getLong(PREF_KEY_LAST_ESSENTIALS_INTENT_AT, 0L)
+
+    fun isLastEssentialsIntentTest(context: Context): Boolean =
+        prefs(context).getBoolean(PREF_KEY_LAST_ESSENTIALS_INTENT_IS_TEST, false)
 
     fun getThemeMode(context: Context): ThemeMode {
         val key = prefs(context).getString(PREF_KEY_THEME_MODE, ThemeMode.SYSTEM.key)

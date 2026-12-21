@@ -83,6 +83,7 @@ class ShareShortenActivity : ComponentActivity() {
     companion object {
         const val ACTION_ESSENTIALS_SHORTEN_LINK = "com.sameerasw.essentials.action.SHORTEN_LINK"
         const val EXTRA_FROM_CLIPBOARD = "extra_from_clipboard"
+        const val EXTRA_IS_TEST = "extra_is_test"
     }
 
     private data class IncomingRequest(
@@ -154,8 +155,9 @@ class ShareShortenActivity : ComponentActivity() {
         }
 
         val isEssentialsIntent = intent.action == ACTION_ESSENTIALS_SHORTEN_LINK
+        val isTestIntent = intent.getBooleanExtra(EXTRA_IS_TEST, false)
         if (isEssentialsIntent) {
-            UrlShortener.recordEssentialsIntent(this)
+            UrlShortener.recordEssentialsIntent(this, isTest = isTestIntent)
         }
         val rawText = when (intent.action) {
             ACTION_ESSENTIALS_SHORTEN_LINK -> intent.getStringExtra(Intent.EXTRA_TEXT)

@@ -120,14 +120,16 @@ fun DeveloperOptionsSheet(
     val installGranted = remember { AppUpdater.canInstallUnknownApps(context) }
     val essentialsStatus = remember { EssentialsStatus.check(context) }
     val lastEssentialsAt = remember { UrlShortener.getLastEssentialsIntentAt(context) }
+    val lastEssentialsIsTest = remember { UrlShortener.isLastEssentialsIntentTest(context) }
 
-    val diagnosticsText = remember(domainInput, notifGranted, installGranted, essentialsStatus, lastEssentialsAt) {
+    val diagnosticsText = remember(domainInput, notifGranted, installGranted, essentialsStatus, lastEssentialsAt, lastEssentialsIsTest) {
         val lastTrigger = if (lastEssentialsAt > 0L) {
-            DateUtils.getRelativeTimeSpanString(
+            val rel = DateUtils.getRelativeTimeSpanString(
                 lastEssentialsAt,
                 System.currentTimeMillis(),
                 DateUtils.MINUTE_IN_MILLIS,
             ).toString()
+            if (lastEssentialsIsTest) "$rel (test)" else rel
         } else {
             "never"
         }
@@ -199,6 +201,7 @@ fun DeveloperOptionsSheet(
                         val testIntent = Intent(ShareShortenActivity.ACTION_ESSENTIALS_SHORTEN_LINK)
                             .setPackage(context.packageName)
                             .putExtra(Intent.EXTRA_TEXT, "https://github.com/balajitechlabs/btl-link-app?utm_source=essentials")
+                            .putExtra(ShareShortenActivity.EXTRA_IS_TEST, true)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         onDismiss()
                         runCatching { context.startActivity(testIntent) }
