@@ -232,6 +232,7 @@ fun ShortenerStudioScreen(
     var notificationSetting by remember { mutableStateOf(UrlShortener.isNotificationEnabled(context)) }
     var shareSheetHistory by remember { mutableStateOf(UrlShortener.isShowHistoryInShareSheetEnabled(context)) }
     var shareSheetSimple by remember { mutableStateOf(UrlShortener.isShareSheetSimpleModeEnabled(context)) }
+    var shareSheetAutoClose by remember { mutableStateOf(UrlShortener.isShareSheetAutoCloseEnabled(context)) }
     var themeMode by remember { mutableStateOf(UrlShortener.getThemeMode(context)) }
     var monochromeEnabled by remember { mutableStateOf(UrlShortener.isMonochromeEnabled(context)) }
     var dynamicColorEnabled by remember { mutableStateOf(UrlShortener.isDynamicColorEnabled(context)) }
@@ -246,6 +247,7 @@ fun ShortenerStudioScreen(
         notificationSetting = UrlShortener.isNotificationEnabled(context)
         shareSheetHistory = UrlShortener.isShowHistoryInShareSheetEnabled(context)
         shareSheetSimple = UrlShortener.isShareSheetSimpleModeEnabled(context)
+        shareSheetAutoClose = UrlShortener.isShareSheetAutoCloseEnabled(context)
         themeMode = UrlShortener.getThemeMode(context)
         monochromeEnabled = UrlShortener.isMonochromeEnabled(context)
         dynamicColorEnabled = UrlShortener.isDynamicColorEnabled(context)
@@ -967,6 +969,17 @@ fun ShortenerStudioScreen(
                             onCheckedChange = {
                                 shareSheetSimple = it
                                 UrlShortener.setShareSheetSimpleModeEnabled(context, it)
+                            },
+                        )
+
+                        IconToggleItem(
+                            iconRes = R.drawable.rounded_content_copy_24,
+                            title = stringResource(R.string.shorten_settings_share_sheet_auto_close_title),
+                            description = stringResource(R.string.shorten_settings_share_sheet_auto_close_desc),
+                            isChecked = shareSheetAutoClose,
+                            onCheckedChange = {
+                                shareSheetAutoClose = it
+                                UrlShortener.setShareSheetAutoCloseEnabled(context, it)
                             },
                         )
                     }

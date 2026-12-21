@@ -215,4 +215,6 @@
     <string name="onboarding_ready_desc">Share any link, use the Quick Settings tile, or trigger from Essentials.</string>
     <string name="dev_replay_onboarding_title">Replay Onboarding</string>
     <string name="dev_replay_onboarding_sub">Preview the 4-step welcome flow</string>
+    <string name="shorten_settings_share_sheet_auto_close_title">Copy &amp; close</string>
+    <string name="shorten_settings_share_sheet_auto_close_desc">Close the quick sheet right after copying a shortened link</string>
 </resources>

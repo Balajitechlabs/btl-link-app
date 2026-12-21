@@ -37,6 +37,7 @@ object UrlShortener {
     private const val PREF_KEY_NOTIFICATIONS_ENABLED = "url_shortener_notifications_enabled"
     private const val PREF_KEY_SHARE_SHEET_HISTORY = "url_shortener_share_sheet_history"
     private const val PREF_KEY_SHARE_SHEET_SIMPLE = "url_shortener_share_sheet_simple"
+    private const val PREF_KEY_SHARE_SHEET_AUTO_CLOSE = "url_shortener_share_sheet_auto_close"
     private const val PREF_KEY_LAST_ESSENTIALS_INTENT_AT = "last_essentials_intent_at"
     private const val PREF_KEY_LAST_ESSENTIALS_INTENT_IS_TEST = "last_essentials_intent_is_test"
     private const val PREF_KEY_THEME_MODE = "app_theme_mode"
@@ -194,6 +195,13 @@ object UrlShortener {
 
     fun setShareSheetSimpleModeEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit { putBoolean(PREF_KEY_SHARE_SHEET_SIMPLE, enabled) }
+    }
+
+    fun isShareSheetAutoCloseEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(PREF_KEY_SHARE_SHEET_AUTO_CLOSE, false)
+
+    fun setShareSheetAutoCloseEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit { putBoolean(PREF_KEY_SHARE_SHEET_AUTO_CLOSE, enabled) }
     }
 
     fun recordEssentialsIntent(

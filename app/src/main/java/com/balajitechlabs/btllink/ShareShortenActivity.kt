@@ -82,6 +82,8 @@ import kotlinx.coroutines.launch
 class ShareShortenActivity : ComponentActivity() {
     companion object {
         const val ACTION_ESSENTIALS_SHORTEN_LINK = "com.sameerasw.essentials.action.SHORTEN_LINK"
+        const val EXTRA_EXPIRATION = "com.sameerasw.essentials.extra.EXPIRATION"
+        const val EXTRA_AUTO_COPY = "com.sameerasw.essentials.extra.AUTO_COPY"
         const val EXTRA_FROM_CLIPBOARD = "extra_from_clipboard"
         const val EXTRA_IS_TEST = "extra_is_test"
     }
@@ -90,6 +92,8 @@ class ShareShortenActivity : ComponentActivity() {
         val url: String,
         val clientAppHeader: String,
         val requestId: Int,
+        val initialExpiration: UrlShortener.Expiration? = null,
+        val autoCopyOverride: Boolean? = null,
     )
 
     private var requestCounter = 0
@@ -112,6 +116,8 @@ class ShareShortenActivity : ComponentActivity() {
                         targetUrl = req.url,
                         clientAppHeader = req.clientAppHeader,
                         requestId = req.requestId,
+                        initialExpiration = req.initialExpiration,
+                        autoCopyOverride = req.autoCopyOverride,
                         onDismiss = { finish() },
                     )
                 }
@@ -188,10 +194,22 @@ class ShareShortenActivity : ComponentActivity() {
             return true
         }
 
+        val requestedExpiration = intent.getStringExtra(EXTRA_EXPIRATION)
+            ?.trim()
+            ?.lowercase()
+            ?.let { key -> UrlShortener.Expiration.entries.find { it.key == key } }
+        val autoCopyOverride = if (intent.hasExtra(EXTRA_AUTO_COPY)) {
+            intent.getBooleanExtra(EXTRA_AUTO_COPY, true)
+        } else {
+            null
+        }
+
         incomingRequest = IncomingRequest(
             url = targetUrl,
             clientAppHeader = if (isEssentialsIntent) "Essentials" else "BTL-link",
             requestId = ++requestCounter,
+            initialExpiration = requestedExpiration,
+            autoCopyOverride = autoCopyOverride,
         )
         return true
     }
@@ -203,6 +221,8 @@ private fun StandaloneShareSheet(
     targetUrl: String,
     clientAppHeader: String,
     requestId: Int,
+    initialExpiration: UrlShortener.Expiration? = null,
+    autoCopyOverride: Boolean? = null,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -212,11 +232,12 @@ private fun StandaloneShareSheet(
 
     val isMinimalMode = remember { UrlShortener.isShareSheetSimpleModeEnabled(context) }
     val showHistoryTab = remember { UrlShortener.isShowHistoryInShareSheetEnabled(context) }
+    val autoCloseAfterCopy = remember { UrlShortener.isShareSheetAutoCloseEnabled(context) }
     val defaultExpiration = remember { UrlShortener.getDefaultExpiration(context) }
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var urlInput by remember { mutableStateOf(targetUrl) }
-    var selectedExpiration by remember { mutableStateOf(defaultExpiration) }
+    var selectedExpiration by remember { mutableStateOf(initialExpiration ?: defaultExpiration) }
     var customAliasInput by remember { mutableStateOf("") }
     var isAliasExpanded by remember { mutableStateOf(false) }
     var aliasAvailability by remember { mutableStateOf(UrlShortener.AliasAvailability.EMPTY) }
@@ -234,6 +255,7 @@ private fun StandaloneShareSheet(
     // Reset sheet state cleanly when a new intent arrives via onNewIntent
     LaunchedEffect(requestId) {
         urlInput = targetUrl
+        selectedExpiration = initialExpiration ?: defaultExpiration
         selectedTab = 0
         errorMessage = null
         shortenedUrl = null
@@ -267,15 +289,21 @@ private fun StandaloneShareSheet(
         errorMessage = null
         scope.launch {
             try {
+                val shouldCopy = autoCopyOverride ?: UrlShortener.isAutoCopyEnabled(context)
+                val effectiveExpiration = if (isMinimalMode) {
+                    initialExpiration ?: defaultExpiration
+                } else {
+                    selectedExpiration
+                }
                 val result = UrlShortener.shortenUrl(
                     url = urlInput,
-                    expiration = if (isMinimalMode) defaultExpiration else selectedExpiration,
+                    expiration = effectiveExpiration,
                     customSlug = if (isMinimalMode) null else customAliasInput,
                     passcode = if (isMinimalMode) null else passcodeInput,
                     stripTrackingOverride = if (isMinimalMode) null else stripTrackingEnabled,
                     context = context,
                     clientAppHeader = clientAppHeader,
-                    autoCopyOnSuccess = true,
+                    autoCopyOnSuccess = shouldCopy,
                 )
                 shortenedUrl = result
                 customAliasInput = ""
@@ -283,12 +311,15 @@ private fun StandaloneShareSheet(
                 isAliasExpanded = false
                 isPasscodeExpanded = false
                 historyList = UrlShortener.getHistory(context)
-                if (UrlShortener.isAutoCopyEnabled(context)) {
+                if (shouldCopy) {
                     Toast.makeText(
                         context,
                         resources.getString(R.string.action_copy_clipboard),
                         Toast.LENGTH_SHORT,
                     ).show()
+                    if (autoCloseAfterCopy) {
+                        onDismiss()
+                    }
                 }
             } catch (e: Exception) {
                 errorMessage = resources.getString(UrlShortener.mapErrorStringRes(e))
