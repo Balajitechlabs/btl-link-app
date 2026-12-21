@@ -161,4 +161,15 @@
     <string name="about_me_github_sub">github.com/Balajitechlabs</string>
     <string name="about_me_email_title">Contact Developer</string>
     <string name="about_me_email_sub">balajitechlabs.github@gmail.com</string>
+
+    <string name="dev_options_title">Developer Options</string>
+    <string name="dev_options_subtitle">Hidden diagnostics &amp; integration tools</string>
+    <string name="dev_options_section_tests">Integration Tests</string>
+    <string name="dev_test_intent_title">Test Essentials Intent</string>
+    <string name="dev_health_check_title">Check Backend Health</string>
+    <string name="dev_update_ping_title">Check GitHub Releases</string>
+    <string name="dev_options_section_backend">Backend Endpoint</string>
+    <string name="dev_backend_url_label">API Base URL</string>
+    <string name="dev_options_section_diagnostics">Diagnostics</string>
+    <string name="dev_copy_diagnostics">Copy Diagnostics</string>
 </resources>

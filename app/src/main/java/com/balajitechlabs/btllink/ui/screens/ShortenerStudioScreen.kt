@@ -67,6 +67,7 @@ import com.balajitechlabs.btllink.ui.components.AboutMeFooter
 import com.balajitechlabs.btllink.ui.components.AboutMeSheet
 import com.balajitechlabs.btllink.ui.components.AboutSection
 import com.balajitechlabs.btllink.ui.components.AppUpdateSection
+import com.balajitechlabs.btllink.ui.components.DeveloperOptionsSheet
 import com.balajitechlabs.btllink.ui.components.ExpandableOptionalSection
 import com.balajitechlabs.btllink.ui.components.ExpirationChipRow
 import com.balajitechlabs.btllink.ui.components.FloatingNavItem
@@ -105,6 +106,7 @@ fun ShortenerStudioScreen(
     var availableUpdateBanner by remember { mutableStateOf<AppUpdater.UpdateInfo?>(null) }
     var showUpdateDialog by remember { mutableStateOf(false) }
     var showAboutMeSheet by remember { mutableStateOf(false) }
+    var showDevOptionsSheet by remember { mutableStateOf(false) }
     var logoSpinTarget by remember { mutableStateOf(0f) }
     var logoPressed by remember { mutableStateOf(false) }
     val logoRotation by animateFloatAsState(
@@ -902,6 +904,7 @@ fun ShortenerStudioScreen(
 
                     AboutMeFooter(
                         onOpenAboutMe = { showAboutMeSheet = true },
+                        onOpenDeveloperOptions = { showDevOptionsSheet = true },
                     )
                 }
             }
@@ -952,6 +955,12 @@ fun ShortenerStudioScreen(
     if (showAboutMeSheet) {
         AboutMeSheet(
             onDismiss = { showAboutMeSheet = false },
+        )
+    }
+
+    if (showDevOptionsSheet) {
+        DeveloperOptionsSheet(
+            onDismiss = { showDevOptionsSheet = false },
         )
     }
 

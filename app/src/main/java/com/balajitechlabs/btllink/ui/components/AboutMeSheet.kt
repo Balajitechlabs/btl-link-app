@@ -15,7 +15,9 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,23 +26,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -77,10 +75,11 @@ private fun openUrl(context: Context, url: String) {
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun AboutMeFooter(
     onOpenAboutMe: () -> Unit,
+    onOpenDeveloperOptions: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
@@ -118,10 +117,16 @@ fun AboutMeFooter(
             modifier = Modifier
                 .size(92.dp)
                 .clip(cookieShape)
-                .clickable {
-                    HapticUtil.performVirtualKeyHaptic(view)
-                    onOpenAboutMe()
-                },
+                .combinedClickable(
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        onOpenAboutMe()
+                    },
+                    onLongClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        onOpenDeveloperOptions()
+                    },
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Box(
@@ -175,21 +180,17 @@ fun AboutMeSheet(
     val context = LocalContext.current
     val view = LocalView.current
     val scheme = MaterialTheme.colorScheme
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val cookieShape = MaterialShapes.Cookie12Sided.toShape()
 
-    ModalBottomSheet(
+    BtlBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = scheme.surfaceContainerLow,
+        containerColor = scheme.surfaceContainer,
+        scrollState = rememberScrollState(),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 28.dp),
+                .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Column(

@@ -131,6 +131,11 @@ object UrlShortener {
     fun getCustomDomain(context: Context): String =
         normalizeBaseDomain(prefs(context).getString(PREF_KEY_CUSTOM_DOMAIN, DEFAULT_DOMAIN))
 
+    fun setCustomDomain(context: Context, domain: String) {
+        val normalized = normalizeBaseDomain(domain)
+        prefs(context).edit().putString(PREF_KEY_CUSTOM_DOMAIN, normalized).apply()
+    }
+
     fun getDefaultExpiration(context: Context): Expiration {
         val key = prefs(context).getString(PREF_KEY_DEFAULT_EXPIRATION, Expiration.TWENTY_FOUR_HOURS.key)
         return Expiration.entries.find { it.key == key } ?: Expiration.TWENTY_FOUR_HOURS
