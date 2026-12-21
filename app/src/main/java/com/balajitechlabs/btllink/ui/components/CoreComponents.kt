@@ -273,3 +273,31 @@ fun BtlBottomSheet(
         }
     }
 }
+
+/**
+ * Smooth progressive edge fade on top and bottom edges of scrollable content
+ * using offscreen alpha masking (works cleanly across light, dark, and Pitch Black).
+ */
+fun Modifier.progressiveEdgeFade(
+    topHeight: Dp = 20.dp,
+    bottomHeight: Dp = 96.dp,
+): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val h = size.height
+        if (h <= 0f) return@drawWithContent
+        val topPx = topHeight.toPx().coerceAtMost(h * 0.25f)
+        val bottomPx = bottomHeight.toPx().coerceAtMost(h * 0.3f)
+        val topFrac = (topPx / h).coerceIn(0f, 0.25f)
+        val bottomFrac = (bottomPx / h).coerceIn(0f, 0.3f)
+        drawRect(
+            brush = Brush.verticalGradient(
+                0f to Color.Transparent,
+                topFrac to Color.Black,
+                (1f - bottomFrac) to Color.Black,
+                1f to Color.Transparent,
+            ),
+            blendMode = BlendMode.DstIn,
+        )
+    }

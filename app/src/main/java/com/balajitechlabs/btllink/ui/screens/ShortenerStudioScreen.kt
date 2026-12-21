@@ -92,6 +92,7 @@ import com.balajitechlabs.btllink.ui.components.ShortenErrorBanner
 import com.balajitechlabs.btllink.ui.components.ShortenPrimaryButton
 import com.balajitechlabs.btllink.ui.components.ShortenedResultCard
 import com.balajitechlabs.btllink.ui.components.UpdateReleaseDialog
+import com.balajitechlabs.btllink.ui.components.progressiveEdgeFade
 import com.balajitechlabs.btllink.util.AppUpdater
 import com.balajitechlabs.btllink.util.HapticUtil
 import kotlinx.coroutines.delay
@@ -465,7 +466,11 @@ fun ShortenerStudioScreen(
                 state = pagerState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f),
+                    .weight(1f)
+                    .progressiveEdgeFade(
+                        topHeight = 20.dp,
+                        bottomHeight = 96.dp,
+                    ),
                 beyondViewportPageCount = 1,
             ) { page ->
                 val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).absoluteValue
