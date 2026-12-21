@@ -27,8 +27,15 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import android.os.Build
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlin.math.absoluteValue
 import androidx.compose.material3.Icon
@@ -78,6 +85,7 @@ import com.balajitechlabs.btllink.ui.components.IconToggleItem
 import com.balajitechlabs.btllink.ui.components.PermissionManagerSection
 import com.balajitechlabs.btllink.ui.components.QrCodeSheet
 import com.balajitechlabs.btllink.ui.components.RoundedCardContainer
+import com.balajitechlabs.btllink.ui.components.SegmentedPicker
 import com.balajitechlabs.btllink.ui.components.SettingsSectionHeader
 import com.balajitechlabs.btllink.ui.components.ShortLinkHistorySection
 import com.balajitechlabs.btllink.ui.components.ShortenErrorBanner
@@ -135,6 +143,7 @@ fun ShortenerStudioScreen(
     var isAliasExpanded by remember { mutableStateOf(false) }
     var aliasAvailability by remember { mutableStateOf(UrlShortener.AliasAvailability.EMPTY) }
     var passcodeInput by remember { mutableStateOf("") }
+    var showPasscode by remember { mutableStateOf(false) }
     var isPasscodeExpanded by remember { mutableStateOf(false) }
     var stripTrackingEnabled by remember { mutableStateOf(UrlShortener.isAutoStripTrackingEnabled(context)) }
     var isShortening by remember { mutableStateOf(false) }
@@ -151,6 +160,8 @@ fun ShortenerStudioScreen(
     var notificationSetting by remember { mutableStateOf(UrlShortener.isNotificationEnabled(context)) }
     var shareSheetHistory by remember { mutableStateOf(UrlShortener.isShowHistoryInShareSheetEnabled(context)) }
     var shareSheetSimple by remember { mutableStateOf(UrlShortener.isShareSheetSimpleModeEnabled(context)) }
+    var themeMode by remember { mutableStateOf(UrlShortener.getThemeMode(context)) }
+    var dynamicColorEnabled by remember { mutableStateOf(UrlShortener.isDynamicColorEnabled(context)) }
 
     fun syncStateFromStore() {
         historyList = UrlShortener.getHistory(context)
@@ -161,6 +172,62 @@ fun ShortenerStudioScreen(
         notificationSetting = UrlShortener.isNotificationEnabled(context)
         shareSheetHistory = UrlShortener.isShowHistoryInShareSheetEnabled(context)
         shareSheetSimple = UrlShortener.isShareSheetSimpleModeEnabled(context)
+        themeMode = UrlShortener.getThemeMode(context)
+        dynamicColorEnabled = UrlShortener.isDynamicColorEnabled(context)
+    }
+
+    val submitShorten: () -> Unit = submit@{
+        if (isShortening) return@submit
+        if (urlInput.isBlank()) {
+            errorMessage = resources.getString(R.string.shorten_error_invalid_url)
+            return@submit
+        }
+        if (aliasAvailability == UrlShortener.AliasAvailability.INVALID) {
+            errorMessage = resources.getString(R.string.shorten_error_invalid_alias)
+            return@submit
+        }
+        if (aliasAvailability == UrlShortener.AliasAvailability.TAKEN) {
+            errorMessage = resources.getString(R.string.shorten_error_slug_conflict)
+            return@submit
+        }
+        if (aliasAvailability == UrlShortener.AliasAvailability.RESERVED) {
+            errorMessage = resources.getString(R.string.shorten_error_reserved_alias)
+            return@submit
+        }
+        isShortening = true
+        errorMessage = null
+        shortenedUrlResult = null
+        scope.launch {
+            try {
+                val result = UrlShortener.shortenUrl(
+                    url = urlInput,
+                    expiration = selectedExpiration,
+                    customSlug = customAliasInput,
+                    passcode = passcodeInput,
+                    stripTrackingOverride = stripTrackingEnabled,
+                    context = context,
+                    autoCopyOnSuccess = true,
+                )
+                shortenedUrlResult = result
+                urlInput = ""
+                customAliasInput = ""
+                passcodeInput = ""
+                isAliasExpanded = false
+                isPasscodeExpanded = false
+                historyList = UrlShortener.getHistory(context)
+                if (UrlShortener.isAutoCopyEnabled(context)) {
+                    Toast.makeText(
+                        context,
+                        resources.getString(R.string.action_copy_clipboard),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            } catch (e: Exception) {
+                errorMessage = resources.getString(UrlShortener.mapErrorStringRes(e))
+            } finally {
+                isShortening = false
+            }
+        }
     }
 
     DisposableEffect(context) {
@@ -546,6 +613,11 @@ fun ShortenerStudioScreen(
                                 label = { Text(stringResource(R.string.shorten_target_url_label)) },
                                 placeholder = { Text(stringResource(R.string.shorten_target_url_hint)) },
                                 singleLine = true,
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Uri,
+                                    imeAction = ImeAction.Go,
+                                ),
+                                keyboardActions = KeyboardActions(onGo = { submitShorten() }),
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(14.dp),
                                 trailingIcon = {
@@ -659,6 +731,22 @@ fun ShortenerStudioScreen(
                                 onValueChange = { passcodeInput = it },
                                 placeholder = { Text(stringResource(R.string.shorten_passcode_hint)) },
                                 singleLine = true,
+                                visualTransformation = if (showPasscode) VisualTransformation.None else PasswordVisualTransformation(),
+                                trailingIcon = {
+                                    IconButton(
+                                        onClick = {
+                                            HapticUtil.performVirtualKeyHaptic(view)
+                                            showPasscode = !showPasscode
+                                        },
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.rounded_visibility_24),
+                                            contentDescription = stringResource(R.string.shorten_toggle_passcode_visibility),
+                                            tint = if (showPasscode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                },
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(12.dp),
                             )
@@ -675,58 +763,7 @@ fun ShortenerStudioScreen(
 
                     ShortenPrimaryButton(
                         isLoading = isShortening,
-                        onClick = {
-                            if (urlInput.isBlank()) {
-                                errorMessage = resources.getString(R.string.shorten_error_invalid_url)
-                                return@ShortenPrimaryButton
-                            }
-                            if (aliasAvailability == UrlShortener.AliasAvailability.INVALID) {
-                                errorMessage = resources.getString(R.string.shorten_error_invalid_alias)
-                                return@ShortenPrimaryButton
-                            }
-                            if (aliasAvailability == UrlShortener.AliasAvailability.TAKEN) {
-                                errorMessage = resources.getString(R.string.shorten_error_slug_conflict)
-                                return@ShortenPrimaryButton
-                            }
-                            if (aliasAvailability == UrlShortener.AliasAvailability.RESERVED) {
-                                errorMessage = resources.getString(R.string.shorten_error_reserved_alias)
-                                return@ShortenPrimaryButton
-                            }
-                            isShortening = true
-                            errorMessage = null
-                            shortenedUrlResult = null
-                            scope.launch {
-                                try {
-                                    val result = UrlShortener.shortenUrl(
-                                        url = urlInput,
-                                        expiration = selectedExpiration,
-                                        customSlug = customAliasInput,
-                                        passcode = passcodeInput,
-                                        stripTrackingOverride = stripTrackingEnabled,
-                                        context = context,
-                                        autoCopyOnSuccess = true,
-                                    )
-                                    shortenedUrlResult = result
-                                    urlInput = ""
-                                    customAliasInput = ""
-                                    passcodeInput = ""
-                                    isAliasExpanded = false
-                                    isPasscodeExpanded = false
-                                    historyList = UrlShortener.getHistory(context)
-                                    if (UrlShortener.isAutoCopyEnabled(context)) {
-                                        Toast.makeText(
-                                            context,
-                                            resources.getString(R.string.action_copy_clipboard),
-                                            Toast.LENGTH_SHORT,
-                                        ).show()
-                                    }
-                                } catch (e: Exception) {
-                                    errorMessage = resources.getString(UrlShortener.mapErrorStringRes(e))
-                                } finally {
-                                    isShortening = false
-                                }
-                            }
-                        },
+                        onClick = submitShorten,
                     )
 
                     AnimatedVisibility(
@@ -870,6 +907,42 @@ fun ShortenerStudioScreen(
                                 UrlShortener.setNotificationEnabled(context, it)
                             },
                         )
+                    }
+
+                    SettingsSectionHeader(
+                        iconRes = R.drawable.rounded_visibility_24,
+                        title = stringResource(R.string.settings_section_appearance),
+                    )
+
+                    RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
+                        val themeLabels = mapOf(
+                            UrlShortener.ThemeMode.SYSTEM to stringResource(R.string.theme_mode_system),
+                            UrlShortener.ThemeMode.LIGHT to stringResource(R.string.theme_mode_light),
+                            UrlShortener.ThemeMode.DARK to stringResource(R.string.theme_mode_dark),
+                        )
+                        SegmentedPicker(
+                            items = UrlShortener.ThemeMode.entries,
+                            selectedItem = themeMode,
+                            onItemSelected = { mode ->
+                                themeMode = mode
+                                UrlShortener.setThemeMode(context, mode)
+                            },
+                            labelProvider = { themeLabels[it] ?: it.key },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            IconToggleItem(
+                                iconRes = R.drawable.rounded_bolt_24,
+                                title = stringResource(R.string.settings_dynamic_color_title),
+                                description = stringResource(R.string.settings_dynamic_color_desc),
+                                isChecked = dynamicColorEnabled,
+                                onCheckedChange = {
+                                    dynamicColorEnabled = it
+                                    UrlShortener.setDynamicColorEnabled(context, it)
+                                },
+                            )
+                        }
                     }
 
                     SettingsSectionHeader(

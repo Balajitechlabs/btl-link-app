@@ -1,5 +1,7 @@
 package com.balajitechlabs.btllink
 
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -27,6 +29,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -53,6 +57,10 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.balajitechlabs.btllink.data.UrlShortener
 import com.balajitechlabs.btllink.ui.components.BtlBottomSheet
@@ -74,11 +82,76 @@ import kotlinx.coroutines.launch
 class ShareShortenActivity : ComponentActivity() {
     companion object {
         const val ACTION_ESSENTIALS_SHORTEN_LINK = "com.sameerasw.essentials.action.SHORTEN_LINK"
+        const val EXTRA_FROM_CLIPBOARD = "extra_from_clipboard"
     }
+
+    private data class IncomingRequest(
+        val url: String,
+        val clientAppHeader: String,
+        val requestId: Int,
+    )
+
+    private var requestCounter = 0
+    private var incomingRequest by mutableStateOf<IncomingRequest?>(null)
+    private var awaitingClipboardRead = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        if (!handleIncomingIntent(intent, isInitial = true)) {
+            return
+        }
+
+        setContent {
+            BtlLinkTheme {
+                val req = incomingRequest
+                if (req != null) {
+                    StandaloneShareSheet(
+                        targetUrl = req.url,
+                        clientAppHeader = req.clientAppHeader,
+                        requestId = req.requestId,
+                        onDismiss = { finish() },
+                    )
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent, isInitial = false)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && awaitingClipboardRead) {
+            awaitingClipboardRead = false
+            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            val clipText = clipboard.primaryClip?.getItemAt(0)?.text?.toString()?.trim()
+            val clipUrl = UrlShortener.extractFirstUrl(clipText)
+            if (clipUrl == null) {
+                Toast.makeText(this, getString(R.string.shorten_qs_no_url_clipboard), Toast.LENGTH_SHORT).show()
+                if (incomingRequest == null) {
+                    finish()
+                }
+                return
+            }
+            incomingRequest = IncomingRequest(
+                url = clipUrl,
+                clientAppHeader = "BTL-link-QS",
+                requestId = ++requestCounter,
+            )
+        }
+    }
+
+    private fun handleIncomingIntent(intent: Intent, isInitial: Boolean): Boolean {
+        if (intent.getBooleanExtra(EXTRA_FROM_CLIPBOARD, false)) {
+            awaitingClipboardRead = true
+            // Provide placeholder only on subsequent intents; wait for focus to read clipboard on Android 10+.
+            return true
+        }
 
         val isEssentialsIntent = intent.action == ACTION_ESSENTIALS_SHORTEN_LINK
         if (isEssentialsIntent) {
@@ -95,6 +168,7 @@ class ShareShortenActivity : ComponentActivity() {
         } else {
             UrlShortener.extractFirstUrl(rawText)
         }
+
         if (targetUrl == null) {
             if (isEssentialsIntent && rawText.isNullOrBlank()) {
                 startActivity(
@@ -105,19 +179,19 @@ class ShareShortenActivity : ComponentActivity() {
             } else {
                 Toast.makeText(this, getString(R.string.shorten_error_invalid_url), Toast.LENGTH_SHORT).show()
             }
-            finish()
-            return
+            if (isInitial) {
+                finish()
+                return false
+            }
+            return true
         }
 
-        setContent {
-            BtlLinkTheme {
-                StandaloneShareSheet(
-                    targetUrl = targetUrl,
-                    clientAppHeader = if (isEssentialsIntent) "Essentials" else "BTL-link",
-                    onDismiss = { finish() },
-                )
-            }
-        }
+        incomingRequest = IncomingRequest(
+            url = targetUrl,
+            clientAppHeader = if (isEssentialsIntent) "Essentials" else "BTL-link",
+            requestId = ++requestCounter,
+        )
+        return true
     }
 }
 
@@ -126,6 +200,7 @@ class ShareShortenActivity : ComponentActivity() {
 private fun StandaloneShareSheet(
     targetUrl: String,
     clientAppHeader: String,
+    requestId: Int,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -144,6 +219,7 @@ private fun StandaloneShareSheet(
     var isAliasExpanded by remember { mutableStateOf(false) }
     var aliasAvailability by remember { mutableStateOf(UrlShortener.AliasAvailability.EMPTY) }
     var passcodeInput by remember { mutableStateOf("") }
+    var showPasscode by remember { mutableStateOf(false) }
     var isPasscodeExpanded by remember { mutableStateOf(false) }
     var stripTrackingEnabled by remember { mutableStateOf(UrlShortener.isAutoStripTrackingEnabled(context)) }
     var isShortening by remember { mutableStateOf(false) }
@@ -152,6 +228,73 @@ private fun StandaloneShareSheet(
     var historyList by remember { mutableStateOf(UrlShortener.getHistory(context)) }
     var currentTimeMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var qrContentUri by remember { mutableStateOf<String?>(null) }
+
+    // Reset sheet state cleanly when a new intent arrives via onNewIntent
+    LaunchedEffect(requestId) {
+        urlInput = targetUrl
+        selectedTab = 0
+        errorMessage = null
+        shortenedUrl = null
+        customAliasInput = ""
+        passcodeInput = ""
+        isAliasExpanded = false
+        isPasscodeExpanded = false
+    }
+
+    val submitShorten: () -> Unit = submit@{
+        if (isShortening) return@submit
+        if (urlInput.isBlank()) {
+            errorMessage = resources.getString(R.string.shorten_error_invalid_url)
+            return@submit
+        }
+        if (!isMinimalMode) {
+            if (aliasAvailability == UrlShortener.AliasAvailability.INVALID) {
+                errorMessage = resources.getString(R.string.shorten_error_invalid_alias)
+                return@submit
+            }
+            if (aliasAvailability == UrlShortener.AliasAvailability.TAKEN) {
+                errorMessage = resources.getString(R.string.shorten_error_slug_conflict)
+                return@submit
+            }
+            if (aliasAvailability == UrlShortener.AliasAvailability.RESERVED) {
+                errorMessage = resources.getString(R.string.shorten_error_reserved_alias)
+                return@submit
+            }
+        }
+        isShortening = true
+        errorMessage = null
+        scope.launch {
+            try {
+                val result = UrlShortener.shortenUrl(
+                    url = urlInput,
+                    expiration = if (isMinimalMode) defaultExpiration else selectedExpiration,
+                    customSlug = if (isMinimalMode) null else customAliasInput,
+                    passcode = if (isMinimalMode) null else passcodeInput,
+                    stripTrackingOverride = if (isMinimalMode) null else stripTrackingEnabled,
+                    context = context,
+                    clientAppHeader = clientAppHeader,
+                    autoCopyOnSuccess = true,
+                )
+                shortenedUrl = result
+                customAliasInput = ""
+                passcodeInput = ""
+                isAliasExpanded = false
+                isPasscodeExpanded = false
+                historyList = UrlShortener.getHistory(context)
+                if (UrlShortener.isAutoCopyEnabled(context)) {
+                    Toast.makeText(
+                        context,
+                        resources.getString(R.string.action_copy_clipboard),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            } catch (e: Exception) {
+                errorMessage = resources.getString(UrlShortener.mapErrorStringRes(e))
+            } finally {
+                isShortening = false
+            }
+        }
+    }
 
     DisposableEffect(context) {
         val listener = UrlShortener.registerHistoryListener(context) {
@@ -212,7 +355,6 @@ private fun StandaloneShareSheet(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Essentials-style top bar: SegmentedPicker + square rounded Settings icon button
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -295,6 +437,11 @@ private fun StandaloneShareSheet(
                             singleLine = true,
                             label = { Text(stringResource(R.string.shorten_target_url_label)) },
                             placeholder = { Text(stringResource(R.string.shorten_target_url_hint)) },
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Uri,
+                                imeAction = ImeAction.Go,
+                            ),
+                            keyboardActions = KeyboardActions(onGo = { submitShorten() }),
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(14.dp),
                             trailingIcon = if (urlInput.isNotEmpty()) {
@@ -415,6 +562,22 @@ private fun StandaloneShareSheet(
                                 onValueChange = { passcodeInput = it },
                                 placeholder = { Text(stringResource(R.string.shorten_passcode_hint)) },
                                 singleLine = true,
+                                visualTransformation = if (showPasscode) VisualTransformation.None else PasswordVisualTransformation(),
+                                trailingIcon = {
+                                    IconButton(
+                                        onClick = {
+                                            HapticUtil.performVirtualKeyHaptic(view)
+                                            showPasscode = !showPasscode
+                                        },
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.rounded_visibility_24),
+                                            contentDescription = stringResource(R.string.shorten_toggle_passcode_visibility),
+                                            tint = if (showPasscode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                },
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(12.dp),
                             )
@@ -432,59 +595,7 @@ private fun StandaloneShareSheet(
 
                 ShortenPrimaryButton(
                     isLoading = isShortening,
-                    onClick = {
-                        if (urlInput.isBlank()) {
-                            errorMessage = resources.getString(R.string.shorten_error_invalid_url)
-                            return@ShortenPrimaryButton
-                        }
-                        if (!isMinimalMode) {
-                            if (aliasAvailability == UrlShortener.AliasAvailability.INVALID) {
-                                errorMessage = resources.getString(R.string.shorten_error_invalid_alias)
-                                return@ShortenPrimaryButton
-                            }
-                            if (aliasAvailability == UrlShortener.AliasAvailability.TAKEN) {
-                                errorMessage = resources.getString(R.string.shorten_error_slug_conflict)
-                                return@ShortenPrimaryButton
-                            }
-                            if (aliasAvailability == UrlShortener.AliasAvailability.RESERVED) {
-                                errorMessage = resources.getString(R.string.shorten_error_reserved_alias)
-                                return@ShortenPrimaryButton
-                            }
-                        }
-                        isShortening = true
-                        errorMessage = null
-                        scope.launch {
-                            try {
-                                val result = UrlShortener.shortenUrl(
-                                    url = urlInput,
-                                    expiration = if (isMinimalMode) defaultExpiration else selectedExpiration,
-                                    customSlug = if (isMinimalMode) null else customAliasInput,
-                                    passcode = if (isMinimalMode) null else passcodeInput,
-                                    stripTrackingOverride = if (isMinimalMode) null else stripTrackingEnabled,
-                                    context = context,
-                                    clientAppHeader = clientAppHeader,
-                                    autoCopyOnSuccess = true,
-                                )
-                                shortenedUrl = result
-                                customAliasInput = ""
-                                passcodeInput = ""
-                                isAliasExpanded = false
-                                isPasscodeExpanded = false
-                                historyList = UrlShortener.getHistory(context)
-                                if (UrlShortener.isAutoCopyEnabled(context)) {
-                                    Toast.makeText(
-                                        context,
-                                        resources.getString(R.string.action_copy_clipboard),
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
-                                }
-                            } catch (e: Exception) {
-                                errorMessage = resources.getString(UrlShortener.mapErrorStringRes(e))
-                            } finally {
-                                isShortening = false
-                            }
-                        }
-                    },
+                    onClick = submitShorten,
                 )
 
                 AnimatedVisibility(

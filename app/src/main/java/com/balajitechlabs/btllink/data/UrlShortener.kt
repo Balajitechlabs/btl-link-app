@@ -37,6 +37,10 @@ object UrlShortener {
     private const val PREF_KEY_SHARE_SHEET_HISTORY = "url_shortener_share_sheet_history"
     private const val PREF_KEY_SHARE_SHEET_SIMPLE = "url_shortener_share_sheet_simple"
     private const val PREF_KEY_LAST_ESSENTIALS_INTENT_AT = "last_essentials_intent_at"
+    private const val PREF_KEY_THEME_MODE = "app_theme_mode"
+    private const val PREF_KEY_DYNAMIC_COLOR = "app_dynamic_color"
+
+    const val MAX_HISTORY_ITEMS = 200
 
     const val NOTIFICATION_ID = 830830
     private const val NOTIFICATION_CHANNEL_ID = "btl_link_channel"
@@ -60,6 +64,12 @@ object UrlShortener {
         class PayloadTooLargeException(message: String = "") : ShortenException(message)
         class NetworkException(val isOffline: Boolean = false, message: String = "") : ShortenException(message)
         class GenericException(message: String, cause: Throwable? = null) : ShortenException(message, cause)
+    }
+
+    enum class ThemeMode(val key: String) {
+        SYSTEM("system"),
+        LIGHT("light"),
+        DARK("dark"),
     }
 
     enum class Expiration(val key: String, val label: String, val seconds: Long) {
@@ -187,6 +197,22 @@ object UrlShortener {
 
     fun getLastEssentialsIntentAt(context: Context): Long =
         prefs(context).getLong(PREF_KEY_LAST_ESSENTIALS_INTENT_AT, 0L)
+
+    fun getThemeMode(context: Context): ThemeMode {
+        val key = prefs(context).getString(PREF_KEY_THEME_MODE, ThemeMode.SYSTEM.key)
+        return ThemeMode.entries.find { it.key == key } ?: ThemeMode.SYSTEM
+    }
+
+    fun setThemeMode(context: Context, mode: ThemeMode) {
+        prefs(context).edit().putString(PREF_KEY_THEME_MODE, mode.key).apply()
+    }
+
+    fun isDynamicColorEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(PREF_KEY_DYNAMIC_COLOR, true)
+
+    fun setDynamicColorEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(PREF_KEY_DYNAMIC_COLOR, enabled).apply()
+    }
 
     fun registerHistoryListener(
         context: Context,
@@ -599,7 +625,7 @@ object UrlShortener {
     fun saveToHistory(context: Context, item: ShortLinkHistoryItem) {
         val updated = getHistory(context).filterNot { it.shortUrl == item.shortUrl }.toMutableList()
         updated.add(0, item)
-        persistHistory(context, updated.take(50))
+        persistHistory(context, updated.take(MAX_HISTORY_ITEMS))
     }
 
     private fun originBaseDomain(shortUrl: String, fallbackDomain: String): String = try {
@@ -722,5 +748,16 @@ object UrlShortener {
 
     fun deleteFromHistory(context: Context, id: String) {
         persistHistory(context, getHistory(context).filterNot { it.id == id })
+    }
+
+    fun removeExpiredFromHistory(context: Context): Int {
+        val now = System.currentTimeMillis()
+        val current = getHistory(context)
+        val remaining = current.filterNot { it.isExpired(now) }
+        val removedCount = current.size - remaining.size
+        if (removedCount > 0) {
+            persistHistory(context, remaining)
+        }
+        return removedCount
     }
 }

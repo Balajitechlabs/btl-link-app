@@ -11,8 +11,14 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import com.balajitechlabs.btllink.data.UrlShortener
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -106,11 +112,30 @@ val Typography =
 
 @Composable
 fun BtlLinkTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
+    val systemDark = isSystemInDarkTheme()
+
+    var themeMode by remember(context) { mutableStateOf(UrlShortener.getThemeMode(context)) }
+    var dynamicColor by remember(context) { mutableStateOf(UrlShortener.isDynamicColorEnabled(context)) }
+
+    DisposableEffect(context) {
+        val listener = UrlShortener.registerHistoryListener(context) {
+            themeMode = UrlShortener.getThemeMode(context)
+            dynamicColor = UrlShortener.isDynamicColorEnabled(context)
+        }
+        onDispose {
+            UrlShortener.unregisterHistoryListener(context, listener)
+        }
+    }
+
+    val darkTheme = when (themeMode) {
+        UrlShortener.ThemeMode.SYSTEM -> systemDark
+        UrlShortener.ThemeMode.LIGHT -> false
+        UrlShortener.ThemeMode.DARK -> true
+    }
+
     val colorScheme =
         when {
             dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {

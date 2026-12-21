@@ -36,9 +36,11 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -374,6 +376,8 @@ fun ShortLinkHistorySection(
     var pendingDeleteItem by remember { mutableStateOf<UrlShortener.ShortLinkHistoryItem?>(null) }
     var pendingClearAll by remember { mutableStateOf(false) }
     var isDeleting by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    var selectedFilter by remember { mutableStateOf(0) } // 0=All, 1=Active, 2=Expired
 
     if (pendingDeleteItem != null || pendingClearAll) {
         val isSingle = pendingDeleteItem != null
@@ -495,49 +499,159 @@ fun ShortLinkHistorySection(
                 )
             }
         } else {
+            val activeCount = historyList.count { !it.isExpired(currentTimeMs) }
+            val expiredCount = historyList.size - activeCount
+            val trimmedQuery = searchQuery.trim().lowercase()
+            val filteredList = historyList.filter { item ->
+                val matchesFilter = when (selectedFilter) {
+                    1 -> !item.isExpired(currentTimeMs)
+                    2 -> item.isExpired(currentTimeMs)
+                    else -> true
+                }
+                val matchesQuery = trimmedQuery.isEmpty() ||
+                    item.shortUrl.lowercase().contains(trimmedQuery) ||
+                    item.originalUrl.lowercase().contains(trimmedQuery) ||
+                    item.slug.lowercase().contains(trimmedQuery)
+                matchesFilter && matchesQuery
+            }
+
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text(stringResource(R.string.shorten_history_search_hint)) },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth(),
+                trailingIcon = if (searchQuery.isNotEmpty()) {
+                    {
+                        IconButton(
+                            onClick = {
+                                HapticUtil.performVirtualKeyHaptic(view)
+                                searchQuery = ""
+                            },
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.rounded_cancel_24),
+                                contentDescription = stringResource(R.string.shorten_clear_url),
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                } else {
+                    null
+                },
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val filters = listOf(
+                    0 to "${stringResource(R.string.shorten_filter_all)} (${historyList.size})",
+                    1 to "${stringResource(R.string.shorten_filter_active)} ($activeCount)",
+                    2 to "${stringResource(R.string.shorten_filter_expired)} ($expiredCount)",
+                )
+                filters.forEach { (idx, label) ->
+                    FilterChip(
+                        selected = selectedFilter == idx,
+                        onClick = {
+                            HapticUtil.performVirtualKeyHaptic(view)
+                            selectedFilter = idx
+                        },
+                        label = { Text(label) },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                            containerColor = MaterialTheme.colorScheme.surfaceBright,
+                            labelColor = MaterialTheme.colorScheme.onSurface,
+                        ),
+                    )
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = stringResource(R.string.shorten_saved_links_count, historyList.size),
+                    text = stringResource(R.string.shorten_saved_links_count, filteredList.size),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                TextButton(
-                    onClick = {
-                        HapticUtil.performVirtualKeyHaptic(view)
-                        if (historyList.any { !it.isExpired(currentTimeMs) }) {
-                            pendingClearAll = true
-                        } else {
-                            scope.launch {
-                                UrlShortener.clearHistoryAndDatabase(context)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (expiredCount > 0) {
+                        TextButton(
+                            onClick = {
+                                HapticUtil.performVirtualKeyHaptic(view)
+                                val removed = UrlShortener.removeExpiredFromHistory(context)
                                 onHistoryChanged()
-                                Toast.makeText(
-                                    context,
-                                    resources.getString(R.string.shorten_removed_history),
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-                            }
+                                if (removed > 0) {
+                                    Toast.makeText(
+                                        context,
+                                        resources.getString(R.string.shorten_cleaned_expired_count, removed),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                }
+                            },
+                        ) {
+                            Text(
+                                text = stringResource(R.string.shorten_clean_expired),
+                                style = MaterialTheme.typography.labelSmall,
+                            )
                         }
-                    },
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.rounded_delete_24),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = stringResource(R.string.shorten_clear_history),
-                        style = MaterialTheme.typography.labelSmall,
-                    )
+                    }
+                    TextButton(
+                        onClick = {
+                            HapticUtil.performVirtualKeyHaptic(view)
+                            if (historyList.any { !it.isExpired(currentTimeMs) }) {
+                                pendingClearAll = true
+                            } else {
+                                scope.launch {
+                                    UrlShortener.clearHistoryAndDatabase(context)
+                                    onHistoryChanged()
+                                    Toast.makeText(
+                                        context,
+                                        resources.getString(R.string.shorten_removed_history),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                }
+                            }
+                        },
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.rounded_delete_24),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(R.string.shorten_clear_history),
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
                 }
             }
 
-            RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
-                historyList.forEach { item ->
+            if (filteredList.isEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surfaceBright,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = stringResource(R.string.shorten_history_no_matches),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(24.dp),
+                    )
+                }
+            } else {
+                RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
+                    filteredList.forEach { item ->
                     val isExpired = item.isExpired(currentTimeMs)
                     val remainingLabel = item.getRemainingTimeLabel(context, currentTimeMs)
 
@@ -647,6 +761,7 @@ fun ShortLinkHistorySection(
                         }
                     }
                 }
+            }
             }
         }
     }

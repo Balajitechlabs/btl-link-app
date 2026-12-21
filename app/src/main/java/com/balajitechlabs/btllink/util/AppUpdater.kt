@@ -161,7 +161,7 @@ object AppUpdater {
                 break
             }
 
-            val finalConn = connection!!
+            val finalConn = connection
             val total = finalConn.contentLengthLong
             var downloaded = 0L
             var lastReported = -1f

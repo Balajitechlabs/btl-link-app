@@ -180,4 +180,20 @@
     <string name="essentials_last_triggered">Last trigger: %1$s</string>
     <string name="essentials_action_open">Open</string>
     <string name="essentials_action_get">Get</string>
+
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="theme_mode_system">System</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_dark">Dark</string>
+    <string name="settings_dynamic_color_title">Dynamic Color</string>
+    <string name="settings_dynamic_color_desc">Match app colors to your wallpaper</string>
+
+    <string name="shorten_history_search_hint">Search links or aliases…</string>
+    <string name="shorten_filter_all">All</string>
+    <string name="shorten_filter_active">Active</string>
+    <string name="shorten_filter_expired">Expired</string>
+    <string name="shorten_clean_expired">Clean Expired</string>
+    <string name="shorten_cleaned_expired_count">Removed %1$d expired links</string>
+    <string name="shorten_history_no_matches">No matching links</string>
+    <string name="shorten_toggle_passcode_visibility">Toggle passcode visibility</string>
 </resources>
