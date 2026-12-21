@@ -81,6 +81,7 @@ import com.balajitechlabs.btllink.ui.components.ExpandableOptionalSection
 import com.balajitechlabs.btllink.ui.components.ExpirationChipRow
 import com.balajitechlabs.btllink.ui.components.FloatingNavItem
 import com.balajitechlabs.btllink.ui.components.FloatingPillNavBar
+import com.balajitechlabs.btllink.ui.components.HeroDotWaveBackdrop
 import com.balajitechlabs.btllink.ui.components.IconToggleItem
 import com.balajitechlabs.btllink.ui.components.PermissionManagerSection
 import com.balajitechlabs.btllink.ui.components.QrCodeSheet
@@ -162,6 +163,7 @@ fun ShortenerStudioScreen(
     var shareSheetHistory by remember { mutableStateOf(UrlShortener.isShowHistoryInShareSheetEnabled(context)) }
     var shareSheetSimple by remember { mutableStateOf(UrlShortener.isShareSheetSimpleModeEnabled(context)) }
     var themeMode by remember { mutableStateOf(UrlShortener.getThemeMode(context)) }
+    var monochromeEnabled by remember { mutableStateOf(UrlShortener.isMonochromeEnabled(context)) }
     var dynamicColorEnabled by remember { mutableStateOf(UrlShortener.isDynamicColorEnabled(context)) }
     var pitchBlackEnabled by remember { mutableStateOf(UrlShortener.isPitchBlackEnabled(context)) }
 
@@ -175,6 +177,7 @@ fun ShortenerStudioScreen(
         shareSheetHistory = UrlShortener.isShowHistoryInShareSheetEnabled(context)
         shareSheetSimple = UrlShortener.isShareSheetSimpleModeEnabled(context)
         themeMode = UrlShortener.getThemeMode(context)
+        monochromeEnabled = UrlShortener.isMonochromeEnabled(context)
         dynamicColorEnabled = UrlShortener.isDynamicColorEnabled(context)
         pitchBlackEnabled = UrlShortener.isPitchBlackEnabled(context)
     }
@@ -316,25 +319,32 @@ fun ShortenerStudioScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
-            Column(
+        Box(modifier = Modifier.fillMaxSize()) {
+            HeroDotWaveBackdrop(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .height(220.dp)
+                    .align(Alignment.TopCenter),
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
             ) {
-                // Structured hero header with live saved count badge
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 4.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    // Structured hero header with extra breathing room for animated logo / cover transition
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -938,12 +948,24 @@ fun ShortenerStudioScreen(
                             modifier = Modifier.fillMaxWidth(),
                         )
 
+                        IconToggleItem(
+                            iconRes = R.drawable.rounded_shield_24,
+                            title = stringResource(R.string.settings_monochrome_title),
+                            description = stringResource(R.string.settings_monochrome_desc),
+                            isChecked = monochromeEnabled,
+                            onCheckedChange = {
+                                monochromeEnabled = it
+                                UrlShortener.setMonochromeEnabled(context, it)
+                            },
+                        )
+
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                             IconToggleItem(
                                 iconRes = R.drawable.rounded_bolt_24,
                                 title = stringResource(R.string.settings_dynamic_color_title),
                                 description = stringResource(R.string.settings_dynamic_color_desc),
                                 isChecked = dynamicColorEnabled,
+                                enabled = !monochromeEnabled,
                                 onCheckedChange = {
                                     dynamicColorEnabled = it
                                     UrlShortener.setDynamicColorEnabled(context, it)
@@ -1008,6 +1030,7 @@ fun ShortenerStudioScreen(
             Spacer(modifier = Modifier.height(108.dp))
                 }
             }
+        }
         }
     }
 

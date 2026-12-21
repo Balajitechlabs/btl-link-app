@@ -187,6 +187,8 @@
     <string name="theme_mode_dark">Dark</string>
     <string name="settings_dynamic_color_title">Dynamic Color</string>
     <string name="settings_dynamic_color_desc">Use wallpaper colors</string>
+    <string name="settings_monochrome_title">Monochrome</string>
+    <string name="settings_monochrome_desc">Black and white theme like btl.dpdns.org</string>
     <string name="settings_pitch_black_title">Pitch Black</string>
     <string name="settings_pitch_black_desc">Pure black background in dark mode</string>
 
