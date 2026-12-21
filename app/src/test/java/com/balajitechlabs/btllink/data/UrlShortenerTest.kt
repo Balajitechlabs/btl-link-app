@@ -23,6 +23,25 @@ class UrlShortenerTest {
     }
 
     @Test
+    fun extractValidatedHttpUrlEnforcesSchemeLengthAndControlChars() {
+        assertEquals(
+            "https://example.com/page?x=1",
+            UrlShortener.extractValidatedHttpUrl("https://example.com/page?x=1"),
+        )
+        assertEquals(
+            "http://example.com",
+            UrlShortener.extractValidatedHttpUrl("http://example.com"),
+        )
+        assertNull(UrlShortener.extractValidatedHttpUrl("example.com"))
+        assertNull(UrlShortener.extractValidatedHttpUrl("javascript:alert(1)"))
+        assertNull(UrlShortener.extractValidatedHttpUrl("file:///etc/passwd"))
+        assertNull(UrlShortener.extractValidatedHttpUrl("https://example.com/\nfoo"))
+        assertNull(
+            UrlShortener.extractValidatedHttpUrl("https://example.com/" + "a".repeat(2050)),
+        )
+    }
+
+    @Test
     fun aliasValidationAllowsWorkerCharset() {
         assertTrue(UrlShortener.isValidAliasFormat("my-link_01"))
         assertFalse(UrlShortener.isValidAliasFormat(""))
