@@ -4,10 +4,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.core.net.toUri
 
 object EssentialsStatus {
     const val ESSENTIALS_PACKAGE = "com.sameerasw.essentials"
     const val ESSENTIALS_GITHUB_URL = "https://github.com/sameerasw/essentials"
+    const val ESSENTIALS_LINK_SHORTENERS_URI = "https://sameerasw.com/essentials/open/link-shorteners"
 
     data class Status(
         val isInstalled: Boolean,
@@ -41,12 +43,21 @@ object EssentialsStatus {
     }
 
     fun openEssentials(context: Context): Boolean {
-        val intent = context.packageManager.getLaunchIntentForPackage(ESSENTIALS_PACKAGE) ?: return false
+        val deepLink = Intent(Intent.ACTION_VIEW, ESSENTIALS_LINK_SHORTENERS_URI.toUri()).apply {
+            setPackage(ESSENTIALS_PACKAGE)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
         return try {
-            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            context.startActivity(deepLink)
             true
         } catch (_: Exception) {
-            false
+            val fallback = context.packageManager.getLaunchIntentForPackage(ESSENTIALS_PACKAGE) ?: return false
+            try {
+                context.startActivity(fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                true
+            } catch (_: Exception) {
+                false
+            }
         }
     }
 }
