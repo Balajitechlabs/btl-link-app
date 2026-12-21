@@ -14,6 +14,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,17 +22,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -459,146 +462,283 @@ private fun PermissionRow(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun UpdateReleaseDialog(
     info: AppUpdater.UpdateInfo,
     onDismiss: () -> Unit,
 ) {
+    UpdateBottomSheet(
+        isChecking = false,
+        checkResult = AppUpdater.CheckResult.UpdateAvailable(info),
+        onRetryCheck = null,
+        onDismiss = onDismiss,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun UpdateBottomSheet(
+    isChecking: Boolean,
+    checkResult: AppUpdater.CheckResult?,
+    onRetryCheck: (() -> Unit)?,
+    onDismiss: () -> Unit,
+) {
     val context = LocalContext.current
     val resources = LocalResources.current
+    val view = LocalView.current
     val scope = rememberCoroutineScope()
     var isDownloading by remember { mutableStateOf(false) }
     var downloadProgress by remember { mutableFloatStateOf(0f) }
 
-    val sizeLabel = if (info.apkSizeBytes > 0L) {
-        val mb = info.apkSizeBytes / (1024f * 1024f)
-        String.format(Locale.US, " • %.1f MB", mb)
-    } else {
-        ""
-    }
-
-    AlertDialog(
+    BtlBottomSheet(
         onDismissRequest = { if (!isDownloading) onDismiss() },
-        icon = {
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.size(44.dp),
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.rounded_download_24),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(10.dp),
-                )
-            }
-        },
-        title = {
-            Text(
-                text = stringResource(R.string.update_available_title, info.versionName),
-                fontWeight = FontWeight.Bold,
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = "${info.tagName}$sizeLabel",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth(),
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        scrollState = rememberScrollState(),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            if (isChecking || checkResult == null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = info.releaseNotes,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(12.dp),
-                    )
-                }
-                if (isDownloading) {
-                    val percent = (downloadProgress * 100).toInt()
-                    Text(
-                        text = stringResource(R.string.update_downloading, percent),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    LinearProgressIndicator(
-                        progress = { downloadProgress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(CircleShape),
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            val apkUrl = info.apkDownloadUrl
-            val apkName = info.apkFileName
-            if (apkUrl != null && apkName != null) {
-                Button(
-                    enabled = !isDownloading,
-                    shape = RoundedCornerShape(12.dp),
-                    onClick = {
-                        if (!AppUpdater.canInstallUnknownApps(context)) {
-                            Toast.makeText(
-                                context,
-                                resources.getString(R.string.update_install_permission_needed),
-                                Toast.LENGTH_LONG,
-                            ).show()
-                            AppUpdater.openInstallUnknownAppsSettings(context)
-                            return@Button
-                        }
-                        isDownloading = true
-                        downloadProgress = 0f
-                        scope.launch {
-                            try {
-                                val file = AppUpdater.downloadApk(
-                                    context = context,
-                                    downloadUrl = apkUrl,
-                                    fileName = apkName,
-                                    onProgress = { downloadProgress = it },
-                                )
-                                isDownloading = false
-                                onDismiss()
-                                AppUpdater.installApk(context, file)
-                            } catch (_: Exception) {
-                                isDownloading = false
-                                Toast.makeText(
-                                    context,
-                                    resources.getString(R.string.update_download_failed),
-                                    Toast.LENGTH_LONG,
-                                ).show()
-                            }
-                        }
-                    },
-                ) {
-                    Text(stringResource(R.string.update_download_install))
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        LoadingIndicator()
+                        Text(
+                            text = stringResource(R.string.update_checking),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             } else {
-                Button(
-                    shape = RoundedCornerShape(12.dp),
-                    onClick = {
-                        openExternalUrl(context, info.htmlUrl)
-                        onDismiss()
-                    },
-                ) {
-                    Text(stringResource(R.string.update_open_releases))
+                when (checkResult) {
+                    is AppUpdater.CheckResult.UpdateAvailable -> {
+                        val info = checkResult.info
+                        val sizeLabel = if (info.apkSizeBytes > 0L) {
+                            val mb = info.apkSizeBytes / (1024f * 1024f)
+                            String.format(Locale.US, " • %.1f MB", mb)
+                        } else {
+                            ""
+                        }
+
+                        Icon(
+                            painter = painterResource(id = R.drawable.rounded_download_24),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(28.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.update_available_title, info.versionName),
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                        ) {
+                            Text(
+                                text = "v${BuildConfig.VERSION_NAME} → ${info.tagName}$sizeLabel",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                            )
+                        }
+
+                        RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(MaterialTheme.shapes.extraSmall)
+                                    .background(MaterialTheme.colorScheme.surfaceBright)
+                                    .padding(16.dp),
+                            ) {
+                                Text(
+                                    text = info.releaseNotes,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                        }
+
+                        if (isDownloading) {
+                            val percent = (downloadProgress * 100).toInt()
+                            Text(
+                                text = stringResource(R.string.update_downloading, percent),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            LinearWavyProgressIndicator(
+                                progress = { downloadProgress },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+
+                        val apkUrl = info.apkDownloadUrl
+                        val apkName = info.apkFileName
+                        if (apkUrl != null && apkName != null) {
+                            Button(
+                                enabled = !isDownloading,
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier.fillMaxWidth().height(52.dp),
+                                onClick = {
+                                    HapticUtil.performVirtualKeyHaptic(view)
+                                    if (!AppUpdater.canInstallUnknownApps(context)) {
+                                        Toast.makeText(
+                                            context,
+                                            resources.getString(R.string.update_install_permission_needed),
+                                            Toast.LENGTH_LONG,
+                                        ).show()
+                                        AppUpdater.openInstallUnknownAppsSettings(context)
+                                        return@Button
+                                    }
+                                    isDownloading = true
+                                    downloadProgress = 0f
+                                    scope.launch {
+                                        try {
+                                            val file = AppUpdater.downloadApk(
+                                                context = context,
+                                                downloadUrl = apkUrl,
+                                                fileName = apkName,
+                                                onProgress = { downloadProgress = it },
+                                            )
+                                            isDownloading = false
+                                            onDismiss()
+                                            AppUpdater.installApk(context, file)
+                                        } catch (_: Exception) {
+                                            isDownloading = false
+                                            Toast.makeText(
+                                                context,
+                                                resources.getString(R.string.update_download_failed),
+                                                Toast.LENGTH_LONG,
+                                            ).show()
+                                        }
+                                    }
+                                },
+                            ) {
+                                Text(stringResource(R.string.update_download_install))
+                            }
+                        }
+
+                        FilledTonalButton(
+                            enabled = !isDownloading,
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                            onClick = {
+                                HapticUtil.performVirtualKeyHaptic(view)
+                                openExternalUrl(context, info.htmlUrl)
+                            },
+                        ) {
+                            Text(stringResource(R.string.update_open_releases))
+                        }
+                    }
+
+                    is AppUpdater.CheckResult.UpToDate -> {
+                        Icon(
+                            painter = painterResource(id = R.drawable.rounded_check_24),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.size(32.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.update_up_to_date, checkResult.currentVersion),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = "${AppUpdater.GITHUB_OWNER}/${AppUpdater.GITHUB_REPO}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Button(
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth().height(50.dp),
+                            onClick = {
+                                HapticUtil.performVirtualKeyHaptic(view)
+                                onDismiss()
+                            },
+                        ) {
+                            Text(stringResource(R.string.action_close))
+                        }
+                        FilledTonalButton(
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                            onClick = {
+                                HapticUtil.performVirtualKeyHaptic(view)
+                                openExternalUrl(context, AppUpdater.RELEASES_URL)
+                            },
+                        ) {
+                            Text(stringResource(R.string.update_open_releases))
+                        }
+                    }
+
+                    is AppUpdater.CheckResult.NoReleaseYet -> {
+                        Icon(
+                            painter = painterResource(id = R.drawable.rounded_history_24),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(28.dp),
+                        )
+                        Text(
+                            text = checkResult.message,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        FilledTonalButton(
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                            onClick = {
+                                HapticUtil.performVirtualKeyHaptic(view)
+                                openExternalUrl(context, AppUpdater.RELEASES_URL)
+                            },
+                        ) {
+                            Text(stringResource(R.string.update_open_releases))
+                        }
+                    }
+
+                    is AppUpdater.CheckResult.Error -> {
+                        Icon(
+                            painter = painterResource(id = R.drawable.rounded_cancel_24),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(28.dp),
+                        )
+                        Text(
+                            text = checkResult.message,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        if (onRetryCheck != null) {
+                            Button(
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier.fillMaxWidth().height(50.dp),
+                                onClick = {
+                                    HapticUtil.performVirtualKeyHaptic(view)
+                                    onRetryCheck()
+                                },
+                            ) {
+                                Text(stringResource(R.string.update_check_title))
+                            }
+                        }
+                    }
                 }
             }
-        },
-        dismissButton = {
-            TextButton(
-                enabled = !isDownloading,
-                onClick = onDismiss,
-            ) {
-                Text(stringResource(R.string.action_close))
-            }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -606,13 +746,26 @@ fun AppUpdateSection(
     onUpdateFound: ((AppUpdater.UpdateInfo) -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val resources = LocalResources.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
 
+    var showSheet by remember { mutableStateOf(false) }
     var isChecking by remember { mutableStateOf(false) }
-    var statusText by remember { mutableStateOf<String?>(null) }
-    var availableUpdate by remember { mutableStateOf<AppUpdater.UpdateInfo?>(null) }
+    var checkResult by remember { mutableStateOf<AppUpdater.CheckResult?>(null) }
+
+    fun triggerCheck() {
+        showSheet = true
+        isChecking = true
+        checkResult = null
+        scope.launch {
+            val result = AppUpdater.checkForUpdates()
+            checkResult = result
+            isChecking = false
+            if (result is AppUpdater.CheckResult.UpdateAvailable) {
+                onUpdateFound?.invoke(result.info)
+            }
+        }
+    }
 
     SettingsSectionHeader(
         iconRes = R.drawable.rounded_download_24,
@@ -620,115 +773,54 @@ fun AppUpdateSection(
     )
 
     RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.extraSmall)
                 .background(MaterialTheme.colorScheme.surfaceBright)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .clickable {
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    triggerCheck()
+                }
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(38.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.rounded_download_24),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(9.dp),
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.update_check_title),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    Text(
-                        text = stringResource(R.string.update_check_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            statusText?.let { msg ->
+            Icon(
+                painter = painterResource(id = R.drawable.rounded_download_24),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp),
+            )
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = msg,
+                    text = stringResource(R.string.update_check_title),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = stringResource(R.string.about_version_label, BuildConfig.VERSION_NAME),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-
-            if (isChecking) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            FilledTonalButton(
+                onClick = {
+                    HapticUtil.performVirtualKeyHaptic(view)
+                    openExternalUrl(context, AppUpdater.RELEASES_URL)
+                },
+                shape = RoundedCornerShape(12.dp),
             ) {
-                Button(
-                    onClick = {
-                        HapticUtil.performVirtualKeyHaptic(view)
-                        isChecking = true
-                        statusText = resources.getString(R.string.update_checking)
-                        scope.launch {
-                            when (val result = AppUpdater.checkForUpdates()) {
-                                is AppUpdater.CheckResult.UpdateAvailable -> {
-                                    availableUpdate = result.info
-                                    onUpdateFound?.invoke(result.info)
-                                    statusText = resources.getString(
-                                        R.string.update_available_title,
-                                        result.info.versionName,
-                                    )
-                                }
-                                is AppUpdater.CheckResult.UpToDate -> {
-                                    statusText = resources.getString(
-                                        R.string.update_up_to_date,
-                                        result.currentVersion,
-                                    )
-                                }
-                                is AppUpdater.CheckResult.NoReleaseYet -> {
-                                    statusText = result.message
-                                }
-                                is AppUpdater.CheckResult.Error -> {
-                                    statusText = result.message
-                                }
-                            }
-                            isChecking = false
-                        }
-                    },
-                    enabled = !isChecking,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(stringResource(R.string.update_check_title))
-                }
-
-                FilledTonalButton(
-                    onClick = {
-                        HapticUtil.performVirtualKeyHaptic(view)
-                        openExternalUrl(context, AppUpdater.RELEASES_URL)
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                ) {
-                    Text(stringResource(R.string.update_open_releases))
-                }
+                Text(stringResource(R.string.update_open_releases))
             }
         }
     }
 
-    availableUpdate?.let { info ->
-        UpdateReleaseDialog(
-            info = info,
-            onDismiss = { availableUpdate = null },
+    if (showSheet) {
+        UpdateBottomSheet(
+            isChecking = isChecking,
+            checkResult = checkResult,
+            onRetryCheck = { triggerCheck() },
+            onDismiss = { showSheet = false },
         )
     }
 }
