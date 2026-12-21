@@ -4,8 +4,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
+import androidx.core.net.toUri
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
@@ -46,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -99,7 +100,7 @@ fun shareShortLink(context: Context, shortUrl: String) {
 
 fun openShortLinkInspect(context: Context, shortUrl: String) {
     try {
-        val inspectUri = Uri.parse("$shortUrl+")
+        val inspectUri = "$shortUrl+".toUri()
         context.startActivity(
             Intent(Intent.ACTION_VIEW, inspectUri).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -377,7 +378,7 @@ fun ShortLinkHistorySection(
     var pendingClearAll by remember { mutableStateOf(false) }
     var isDeleting by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
-    var selectedFilter by remember { mutableStateOf(0) } // 0=All, 1=Active, 2=Expired
+    var selectedFilter by remember { mutableIntStateOf(0) } // 0=All, 1=Active, 2=Expired
 
     if (pendingDeleteItem != null || pendingClearAll) {
         val isSingle = pendingDeleteItem != null

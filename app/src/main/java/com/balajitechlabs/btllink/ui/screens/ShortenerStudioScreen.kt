@@ -62,6 +62,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -170,7 +171,7 @@ fun ShortenerStudioScreen(
             }
         }
     }
-    var logoSpinTarget by remember { mutableStateOf(0f) }
+    var logoSpinTarget by remember { mutableFloatStateOf(0f) }
     var logoPressed by remember { mutableStateOf(false) }
     val logoRotation by animateFloatAsState(
         targetValue = logoSpinTarget,
@@ -538,7 +539,6 @@ fun ShortenerStudioScreen(
                     ),
                 beyondViewportPageCount = 1,
             ) { page ->
-                val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).absoluteValue
                 val scrollModifier = if (page == 2) {
                     Modifier.nestedScroll(settingsOverscrollConnection)
                 } else {
@@ -549,6 +549,7 @@ fun ShortenerStudioScreen(
                         .fillMaxSize()
                         .then(scrollModifier)
                         .graphicsLayer {
+                            val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).absoluteValue
                             val scale = 1f - (0.04f * pageOffset.coerceIn(0f, 1f))
                             scaleX = scale
                             scaleY = scale

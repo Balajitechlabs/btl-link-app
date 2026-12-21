@@ -6,7 +6,6 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.Icon
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
@@ -72,6 +71,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -202,11 +202,12 @@ fun OnboardingScreen(
                     .fillMaxWidth()
                     .weight(1f),
             ) { page ->
-                val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).absoluteValue
+                val tileLabel = stringResource(R.string.tile_url_shortener)
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
+                            val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).absoluteValue
                             val scale = 1f - (0.06f * pageOffset.coerceIn(0f, 1f))
                             scaleX = scale
                             scaleY = scale
@@ -328,7 +329,7 @@ fun OnboardingScreen(
                                     onClick = {
                                         runCatching {
                                             context.startActivity(
-                                                Intent(Intent.ACTION_VIEW, Uri.parse(AppUpdater.GITHUB_REPO_URL))
+                                                Intent(Intent.ACTION_VIEW, AppUpdater.GITHUB_REPO_URL.toUri())
                                                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                                             )
                                         }
@@ -439,7 +440,7 @@ fun OnboardingScreen(
                                             val sbm = context.getSystemService(StatusBarManager::class.java)
                                             sbm?.requestAddTileService(
                                                 ComponentName(context, ShortenerTileService::class.java),
-                                                context.getString(R.string.tile_url_shortener),
+                                                tileLabel,
                                                 Icon.createWithResource(context, R.drawable.rounded_link_24),
                                                 ContextCompat.getMainExecutor(context),
                                             ) { result ->

@@ -4,8 +4,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
+import androidx.core.net.toUri
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -83,7 +83,7 @@ private const val REDDIT_COMMUNITY_URL = "https://www.reddit.com/r/balajitechlab
 private fun openUrl(context: Context, url: String) {
     runCatching {
         context.startActivity(
-            Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            Intent(Intent.ACTION_VIEW, url.toUri()).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             },
         )
@@ -92,7 +92,7 @@ private fun openUrl(context: Context, url: String) {
 
 private fun openUpiChooser(context: Context, uri: String) {
     runCatching {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri))
+        val intent = Intent(Intent.ACTION_VIEW, uri.toUri())
         val chooser = Intent.createChooser(intent, "Pay with UPI").apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
@@ -104,9 +104,9 @@ private fun openUpiChooser(context: Context, uri: String) {
 @Composable
 fun AboutMeFooter(
     onOpenAboutMe: () -> Unit,
+    modifier: Modifier = Modifier,
     onOpenDeveloperOptions: () -> Unit = {},
     externalPullPx: Float = 0f,
-    modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
     val scheme = MaterialTheme.colorScheme

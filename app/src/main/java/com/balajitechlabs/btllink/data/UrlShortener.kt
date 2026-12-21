@@ -8,10 +8,11 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import android.net.Uri
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import com.balajitechlabs.btllink.R
 import com.balajitechlabs.btllink.receiver.ShortenerActionReceiver
 import kotlinx.coroutines.Dispatchers
@@ -148,7 +149,7 @@ object UrlShortener {
 
     fun setCustomDomain(context: Context, domain: String) {
         val normalized = normalizeBaseDomain(domain)
-        prefs(context).edit().putString(PREF_KEY_CUSTOM_DOMAIN, normalized).apply()
+        prefs(context).edit { putString(PREF_KEY_CUSTOM_DOMAIN, normalized) }
     }
 
     fun getDefaultExpiration(context: Context): Expiration {
@@ -157,42 +158,42 @@ object UrlShortener {
     }
 
     fun setDefaultExpiration(context: Context, expiration: Expiration) {
-        prefs(context).edit().putString(PREF_KEY_DEFAULT_EXPIRATION, expiration.key).apply()
+        prefs(context).edit { putString(PREF_KEY_DEFAULT_EXPIRATION, expiration.key) }
     }
 
     fun isAutoStripTrackingEnabled(context: Context): Boolean =
         prefs(context).getBoolean(PREF_KEY_AUTO_STRIP_TRACKING, true)
 
     fun setAutoStripTrackingEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(PREF_KEY_AUTO_STRIP_TRACKING, enabled).apply()
+        prefs(context).edit { putBoolean(PREF_KEY_AUTO_STRIP_TRACKING, enabled) }
     }
 
     fun isAutoCopyEnabled(context: Context): Boolean =
         prefs(context).getBoolean(PREF_KEY_AUTO_COPY, true)
 
     fun setAutoCopyEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(PREF_KEY_AUTO_COPY, enabled).apply()
+        prefs(context).edit { putBoolean(PREF_KEY_AUTO_COPY, enabled) }
     }
 
     fun isNotificationEnabled(context: Context): Boolean =
         prefs(context).getBoolean(PREF_KEY_NOTIFICATIONS_ENABLED, true)
 
     fun setNotificationEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(PREF_KEY_NOTIFICATIONS_ENABLED, enabled).apply()
+        prefs(context).edit { putBoolean(PREF_KEY_NOTIFICATIONS_ENABLED, enabled) }
     }
 
     fun isShowHistoryInShareSheetEnabled(context: Context): Boolean =
         prefs(context).getBoolean(PREF_KEY_SHARE_SHEET_HISTORY, true)
 
     fun setShowHistoryInShareSheetEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(PREF_KEY_SHARE_SHEET_HISTORY, enabled).apply()
+        prefs(context).edit { putBoolean(PREF_KEY_SHARE_SHEET_HISTORY, enabled) }
     }
 
     fun isShareSheetSimpleModeEnabled(context: Context): Boolean =
         prefs(context).getBoolean(PREF_KEY_SHARE_SHEET_SIMPLE, true)
 
     fun setShareSheetSimpleModeEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(PREF_KEY_SHARE_SHEET_SIMPLE, enabled).apply()
+        prefs(context).edit { putBoolean(PREF_KEY_SHARE_SHEET_SIMPLE, enabled) }
     }
 
     fun recordEssentialsIntent(
@@ -200,10 +201,10 @@ object UrlShortener {
         isTest: Boolean = false,
         timestampMs: Long = System.currentTimeMillis(),
     ) {
-        prefs(context).edit()
-            .putLong(PREF_KEY_LAST_ESSENTIALS_INTENT_AT, timestampMs)
-            .putBoolean(PREF_KEY_LAST_ESSENTIALS_INTENT_IS_TEST, isTest)
-            .apply()
+        prefs(context).edit {
+            putLong(PREF_KEY_LAST_ESSENTIALS_INTENT_AT, timestampMs)
+            putBoolean(PREF_KEY_LAST_ESSENTIALS_INTENT_IS_TEST, isTest)
+        }
     }
 
     fun getLastEssentialsIntentAt(context: Context): Long =
@@ -218,35 +219,35 @@ object UrlShortener {
     }
 
     fun setThemeMode(context: Context, mode: ThemeMode) {
-        prefs(context).edit().putString(PREF_KEY_THEME_MODE, mode.key).apply()
+        prefs(context).edit { putString(PREF_KEY_THEME_MODE, mode.key) }
     }
 
     fun isDynamicColorEnabled(context: Context): Boolean =
         prefs(context).getBoolean(PREF_KEY_DYNAMIC_COLOR, true)
 
     fun setDynamicColorEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(PREF_KEY_DYNAMIC_COLOR, enabled).apply()
+        prefs(context).edit { putBoolean(PREF_KEY_DYNAMIC_COLOR, enabled) }
     }
 
     fun isPitchBlackEnabled(context: Context): Boolean =
         prefs(context).getBoolean(PREF_KEY_PITCH_BLACK, false)
 
     fun setPitchBlackEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(PREF_KEY_PITCH_BLACK, enabled).apply()
+        prefs(context).edit { putBoolean(PREF_KEY_PITCH_BLACK, enabled) }
     }
 
     fun isMonochromeEnabled(context: Context): Boolean =
         prefs(context).getBoolean(PREF_KEY_MONOCHROME, true)
 
     fun setMonochromeEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(PREF_KEY_MONOCHROME, enabled).apply()
+        prefs(context).edit { putBoolean(PREF_KEY_MONOCHROME, enabled) }
     }
 
     fun isOnboardingCompleted(context: Context): Boolean =
         prefs(context).getBoolean(PREF_KEY_ONBOARDING_DONE, false)
 
     fun setOnboardingCompleted(context: Context, completed: Boolean) {
-        prefs(context).edit().putBoolean(PREF_KEY_ONBOARDING_DONE, completed).apply()
+        prefs(context).edit { putBoolean(PREF_KEY_ONBOARDING_DONE, completed) }
     }
 
     fun registerHistoryListener(
@@ -281,17 +282,15 @@ object UrlShortener {
         }
 
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                NOTIFICATION_CHANNEL_ID,
-                context.getString(R.string.tile_url_shortener),
-                NotificationManager.IMPORTANCE_LOW,
-            ).apply {
-                description = context.getString(R.string.tile_url_shortener_subtitle)
-                setShowBadge(false)
-            }
-            nm.createNotificationChannel(channel)
+        val channel = NotificationChannel(
+            NOTIFICATION_CHANNEL_ID,
+            context.getString(R.string.tile_url_shortener),
+            NotificationManager.IMPORTANCE_LOW,
+        ).apply {
+            description = context.getString(R.string.tile_url_shortener_subtitle)
+            setShowBadge(false)
         }
+        nm.createNotificationChannel(channel)
 
         val copyIntent = Intent(context, ShortenerActionReceiver::class.java).apply {
             action = ShortenerActionReceiver.ACTION_COPY
@@ -320,7 +319,7 @@ object UrlShortener {
         val openPendingIntent = PendingIntent.getActivity(
             context,
             0,
-            Intent(Intent.ACTION_VIEW, Uri.parse(shortUrl)),
+            Intent(Intent.ACTION_VIEW, shortUrl.toUri()),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
@@ -390,7 +389,7 @@ object UrlShortener {
 
     fun cleanTrackingParameters(url: String): String {
         return try {
-            val uri = Uri.parse(sanitizeUrl(url))
+            val uri = sanitizeUrl(url).toUri()
             val builder = uri.buildUpon().clearQuery()
             for (param in uri.queryParameterNames) {
                 if (!TRACKING_KEYS.contains(param.lowercase())) {
@@ -648,7 +647,7 @@ object UrlShortener {
     }
 
     private fun persistHistory(context: Context, items: List<ShortLinkHistoryItem>) {
-        prefs(context).edit().putString(PREF_KEY_HISTORY, serializeHistoryToJson(items)).apply()
+        prefs(context).edit { putString(PREF_KEY_HISTORY, serializeHistoryToJson(items)) }
     }
 
     fun getHistoryJson(context: Context): String =

@@ -13,6 +13,8 @@ import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.toColorInt
 import com.balajitechlabs.btllink.R
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
@@ -42,7 +44,7 @@ object QrCodeGenerator {
         val moduleCount = bitMatrix.width
         val moduleSize = size.toFloat() / moduleCount
 
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(size, size)
         val canvas = Canvas(bitmap)
         canvas.drawColor(backgroundColor)
 
@@ -71,7 +73,7 @@ object QrCodeGenerator {
                 style = Paint.Style.FILL
             }
             val badgeStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.parseColor("#26000000")
+                color = "#26000000".toColorInt()
                 style = Paint.Style.STROKE
                 strokeWidth = 3f
             }
@@ -92,7 +94,7 @@ object QrCodeGenerator {
 
     fun getAppLogoBitmap(context: Context): Bitmap? = try {
         val drawable = ContextCompat.getDrawable(context, R.mipmap.ic_launcher) ?: return null
-        val bitmap = Bitmap.createBitmap(max(1, drawable.intrinsicWidth), max(1, drawable.intrinsicHeight), Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(max(1, drawable.intrinsicWidth), max(1, drawable.intrinsicHeight))
         val canvas = Canvas(bitmap)
         drawable.setBounds(0, 0, canvas.width, canvas.height)
         drawable.draw(canvas)
