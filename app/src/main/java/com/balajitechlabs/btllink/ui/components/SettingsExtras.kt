@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Toast
 import androidx.core.net.toUri
@@ -338,6 +339,10 @@ fun PermissionManagerSection(
 
     var notifGranted by remember(refreshKey) { mutableStateOf(isNotificationPermissionGranted(context)) }
     var installGranted by remember(refreshKey) { mutableStateOf(AppUpdater.canInstallUnknownApps(context)) }
+    var batteryUnrestricted by remember(refreshKey) {
+        val pm = context.getSystemService(PowerManager::class.java)
+        mutableStateOf(pm?.isIgnoringBatteryOptimizations(context.packageName) == true)
+    }
 
     val notifLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -374,6 +379,34 @@ fun PermissionManagerSection(
             onActionClick = {
                 HapticUtil.performVirtualKeyHaptic(view)
                 AppUpdater.openInstallUnknownAppsSettings(context)
+            },
+        )
+
+        PermissionRow(
+            iconRes = R.drawable.rounded_bolt_24,
+            title = stringResource(R.string.perm_battery_title),
+            description = stringResource(R.string.perm_battery_desc),
+            isGranted = batteryUnrestricted,
+            onActionClick = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                runCatching {
+                    val intent = if (!batteryUnrestricted) {
+                        Intent(
+                            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                            "package:${context.packageName}".toUri(),
+                        )
+                    } else {
+                        Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                    }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(intent)
+                }.onFailure {
+                    runCatching {
+                        context.startActivity(
+                            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                }
             },
         )
     }

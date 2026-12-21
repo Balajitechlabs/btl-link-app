@@ -128,6 +128,12 @@ fun ShortenerStudioScreen(
         initialPage = initialTab.coerceIn(0, 2),
         pageCount = { 3 },
     )
+    LaunchedEffect(initialTab) {
+        val target = initialTab.coerceIn(0, 2)
+        if (pagerState.currentPage != target) {
+            pagerState.animateScrollToPage(target)
+        }
+    }
     val selectedTab = pagerState.currentPage
     var resumeRefreshKey by remember { mutableIntStateOf(0) }
     var availableUpdateBanner by remember { mutableStateOf<AppUpdater.UpdateInfo?>(null) }

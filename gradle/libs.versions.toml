@@ -9,6 +9,7 @@ composeBom = "2026.06.01"
 material3 = "1.5.0-alpha24"
 kotlinxCoroutinesAndroid = "1.11.0"
 zxing = "3.5.3"
+gson = "2.14.0"
 junit = "4.13.2"
 
 [libraries]
@@ -25,8 +26,10 @@ androidx-material3 = { group = "androidx.compose.material3", name = "material3",
 androidx-foundation = { group = "androidx.compose.foundation", name = "foundation" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "kotlinxCoroutinesAndroid" }
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
+gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

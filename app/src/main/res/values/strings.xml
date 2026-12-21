@@ -217,4 +217,8 @@
     <string name="dev_replay_onboarding_sub">Preview the 4-step welcome flow</string>
     <string name="shorten_settings_share_sheet_auto_close_title">Copy &amp; close</string>
     <string name="shorten_settings_share_sheet_auto_close_desc">Close the quick sheet right after copying a shortened link</string>
+    <string name="island_provider_label">BTL-link</string>
+    <string name="island_provider_desc">Shows your recent shortened links and active count in Brief.</string>
+    <string name="perm_battery_title">Unrestricted battery</string>
+    <string name="perm_battery_desc">Prevents Vivo/OEMs from killing the Island service in the background</string>
 </resources>

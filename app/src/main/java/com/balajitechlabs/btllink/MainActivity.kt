@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.core.net.toUri
 import com.balajitechlabs.btllink.data.UrlShortener
 import com.balajitechlabs.btllink.ui.screens.OnboardingScreen
 import com.balajitechlabs.btllink.ui.screens.ShortenerStudioScreen
@@ -27,6 +28,30 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val pendingUrl = UrlShortener.consumePendingOpenUrl(this)
+        if (pendingUrl != null) {
+            runCatching {
+                startActivity(
+                    Intent(Intent.ACTION_VIEW, pendingUrl.toUri())
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+            finish()
+            return
+        }
+
+        if (UrlShortener.consumePendingOpenSheet(this)) {
+            startActivity(
+                Intent(this, ShareShortenActivity::class.java).apply {
+                    putExtra(ShareShortenActivity.EXTRA_FROM_CLIPBOARD, true)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                },
+            )
+            finish()
+            return
+        }
+
         enableEdgeToEdge()
 
         requestedTab = resolveInitialTab(intent)
@@ -84,11 +109,35 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(EXTRA_ESSENTIALS_OPEN_SETTINGS, false)) {
             return 2
         }
+        val pendingTab = UrlShortener.consumePendingOpenTab(this)
+        if (pendingTab != null) {
+            return pendingTab
+        }
         return intent.getIntExtra(EXTRA_INITIAL_TAB, 0)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val pendingUrl = UrlShortener.consumePendingOpenUrl(this)
+        if (pendingUrl != null) {
+            runCatching {
+                startActivity(
+                    Intent(Intent.ACTION_VIEW, pendingUrl.toUri())
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+            return
+        }
+        val pendingTab = UrlShortener.consumePendingOpenTab(this)
+        if (pendingTab != null) {
+            requestedTab = pendingTab
+            requestedTabVersion++
+        }
     }
 
     companion object {
         const val EXTRA_INITIAL_TAB = "extra_initial_tab"
+        const val EXTRA_HIGHLIGHT_LINK_ID = "extra_highlight_link_id"
         const val EXTRA_ESSENTIALS_OPEN_SETTINGS = "com.sameerasw.essentials.extra.OPEN_SETTINGS"
     }
 }

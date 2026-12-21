@@ -106,6 +106,7 @@ dependencies {
     implementation(libs.androidx.foundation)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.zxing.core)
+    implementation(project(":island-sdk-compose"))
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)

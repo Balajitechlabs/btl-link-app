@@ -45,6 +45,10 @@ object UrlShortener {
     private const val PREF_KEY_PITCH_BLACK = "app_pitch_black"
     private const val PREF_KEY_MONOCHROME = "app_monochrome"
     private const val PREF_KEY_ONBOARDING_DONE = "app_onboarding_done"
+    private const val PREF_KEY_PENDING_HIGHLIGHT_ID = "pending_highlight_link_id"
+    private const val PREF_KEY_PENDING_OPEN_TAB = "pending_open_tab"
+    private const val PREF_KEY_PENDING_OPEN_URL = "pending_open_url"
+    private const val PREF_KEY_PENDING_OPEN_SHEET = "pending_open_sheet"
 
     const val MAX_HISTORY_ITEMS = 200
 
@@ -128,6 +132,24 @@ object UrlShortener {
                 hours > 0 -> context.getString(R.string.shorten_time_left_hms, hours, minutes, seconds)
                 minutes > 0 -> context.getString(R.string.shorten_time_left_ms, minutes, seconds)
                 else -> context.getString(R.string.shorten_time_left_s, seconds)
+            }
+        }
+
+        fun getCompactRemainingLabel(
+            context: Context,
+            nowMs: Long = System.currentTimeMillis(),
+        ): String {
+            if (isExpired(nowMs)) return context.getString(R.string.shorten_status_expired)
+            if (expiresAt == 0L) return context.getString(R.string.shorten_permanent)
+            val totalMinutes = (expiresAt - nowMs) / 60_000L
+            val days = totalMinutes / 1_440L
+            val hours = (totalMinutes % 1_440L) / 60L
+            val minutes = totalMinutes % 60L
+            return when {
+                days > 0 -> "${days}d ${hours}h"
+                hours > 0 -> "${hours}h ${minutes}m"
+                minutes > 0 -> "${minutes}m"
+                else -> "<1m"
             }
         }
     }
@@ -256,6 +278,54 @@ object UrlShortener {
 
     fun setOnboardingCompleted(context: Context, completed: Boolean) {
         prefs(context).edit { putBoolean(PREF_KEY_ONBOARDING_DONE, completed) }
+    }
+
+    fun setPendingNavigation(context: Context, tab: Int, highlightLinkId: String? = null) {
+        prefs(context).edit {
+            putInt(PREF_KEY_PENDING_OPEN_TAB, tab)
+            if (highlightLinkId != null) {
+                putString(PREF_KEY_PENDING_HIGHLIGHT_ID, highlightLinkId)
+            } else {
+                remove(PREF_KEY_PENDING_HIGHLIGHT_ID)
+            }
+        }
+    }
+
+    fun consumePendingOpenTab(context: Context): Int? {
+        val p = prefs(context)
+        if (!p.contains(PREF_KEY_PENDING_OPEN_TAB)) return null
+        val tab = p.getInt(PREF_KEY_PENDING_OPEN_TAB, 0)
+        p.edit { remove(PREF_KEY_PENDING_OPEN_TAB) }
+        return tab
+    }
+
+    fun consumePendingHighlightId(context: Context): String? {
+        val p = prefs(context)
+        val id = p.getString(PREF_KEY_PENDING_HIGHLIGHT_ID, null) ?: return null
+        p.edit { remove(PREF_KEY_PENDING_HIGHLIGHT_ID) }
+        return id
+    }
+
+    fun setPendingOpenUrl(context: Context, url: String) {
+        prefs(context).edit { putString(PREF_KEY_PENDING_OPEN_URL, url) }
+    }
+
+    fun consumePendingOpenUrl(context: Context): String? {
+        val p = prefs(context)
+        val url = p.getString(PREF_KEY_PENDING_OPEN_URL, null) ?: return null
+        p.edit { remove(PREF_KEY_PENDING_OPEN_URL) }
+        return url
+    }
+
+    fun setPendingOpenSheet(context: Context, open: Boolean) {
+        prefs(context).edit { putBoolean(PREF_KEY_PENDING_OPEN_SHEET, open) }
+    }
+
+    fun consumePendingOpenSheet(context: Context): Boolean {
+        val p = prefs(context)
+        if (!p.getBoolean(PREF_KEY_PENDING_OPEN_SHEET, false)) return false
+        p.edit { remove(PREF_KEY_PENDING_OPEN_SHEET) }
+        return true
     }
 
     fun registerHistoryListener(
