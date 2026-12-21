@@ -154,11 +154,12 @@ fun OnboardingScreen(
     )
     val haloShape = MaterialShapes.Cookie12Sided.toShape()
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(scheme.surfaceContainer),
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = scheme.surfaceContainer,
+        contentColor = scheme.onSurface,
     ) {
+        Box(modifier = Modifier.fillMaxSize()) {
         HeroDotWaveBackdrop(
             modifier = Modifier
                 .fillMaxWidth()
@@ -525,6 +526,7 @@ fun OnboardingScreen(
                 )
             }
             Spacer(modifier = Modifier.height(6.dp))
+        }
         }
     }
 }
