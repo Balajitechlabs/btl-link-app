@@ -38,13 +38,11 @@
     <string name="shorten_settings_section_general">General</string>
     <string name="shorten_settings_default_expiry_title">Default Expiration</string>
     <string name="shorten_settings_default_expiry_desc">Preset timer used across the studio, Quick Settings tile, and Share Sheet</string>
-    <string name="shorten_settings_section_share_sheet">Essentials Share Sheet</string>
-    <string name="shorten_settings_share_sheet_enabled_title">Show in Share Sheet</string>
-    <string name="shorten_settings_share_sheet_enabled_desc">Show the Shorten button inside the Link Actions Share Sheet</string>
-    <string name="shorten_settings_share_sheet_history_title">Show History in Share Sheet</string>
-    <string name="shorten_settings_share_sheet_history_desc">Include saved short links inside the Share Sheet bottom sheet</string>
-    <string name="shorten_settings_share_sheet_simple_title">Minimal Share Sheet</string>
-    <string name="shorten_settings_share_sheet_simple_desc">Keep the Share Sheet fast with only the Shorten button and History</string>
+    <string name="shorten_settings_section_share_sheet">Quick Sheet</string>
+    <string name="shorten_settings_share_sheet_history_title">Show History in Sheet</string>
+    <string name="shorten_settings_share_sheet_history_desc">Include saved short links when opened from Share or Essentials</string>
+    <string name="shorten_settings_share_sheet_simple_title">Minimal Sheet</string>
+    <string name="shorten_settings_share_sheet_simple_desc">Use your default expiration preset with one-tap Shorten</string>
     <string name="shorten_share_sheet_using_defaults">Uses your saved defaults (%1$s)</string>
     <string name="shorten_settings_auto_copy_title">Auto-Copy Link</string>
     <string name="shorten_settings_auto_copy_desc">Copy generated short link to clipboard automatically</string>
@@ -112,4 +110,55 @@
     <string name="qr_saved_success">QR code saved to Pictures</string>
     <string name="error_share_qr_image">Could not share QR image</string>
     <string name="error_save_qr_image">Could not save QR image</string>
+
+    <string name="settings_section_permissions">Permissions</string>
+    <string name="perm_notifications_title">Notifications</string>
+    <string name="perm_notifications_desc">Show quick Copy &amp; Share actions after shortening</string>
+    <string name="perm_install_unknown_title">Install Updates</string>
+    <string name="perm_install_unknown_desc">Allow BTL-link to install downloaded APK updates</string>
+    <string name="perm_status_granted">Granted</string>
+    <string name="perm_status_not_granted">Not granted</string>
+    <string name="perm_action_grant">Allow</string>
+    <string name="perm_action_manage">Manage</string>
+
+    <string name="settings_section_updates">Updates</string>
+    <string name="update_check_title">Check for Updates</string>
+    <string name="update_check_desc">Check GitHub (balajitechlabs/btl-link-app) for new releases</string>
+    <string name="update_checking">Checking GitHub releases…</string>
+    <string name="update_up_to_date">You are on the latest version (v%1$s)</string>
+    <string name="update_available_title">Update Available: v%1$s</string>
+    <string name="update_download_install">Download &amp; Install</string>
+    <string name="update_downloading">Downloading update… %1$d%%</string>
+    <string name="update_download_failed">Failed to download update. You can download it from GitHub.</string>
+    <string name="update_open_releases">View Releases</string>
+    <string name="update_install_permission_needed">Allow installing unknown apps to install this update</string>
+
+    <string name="settings_section_about">About App</string>
+    <string name="about_version_label">Version %1$s</string>
+    <string name="about_foss_badge">FOSS • Universal APK</string>
+    <string name="about_github_title">Source Code on GitHub</string>
+    <string name="about_github_desc">github.com/balajitechlabs/btl-link-app</string>
+    <string name="about_backend_title">Edge Backend</string>
+    <string name="about_backend_desc">btl.dpdns.org</string>
+
+    <string name="about_me_label">about me</string>
+    <string name="about_me_hint">Tap to open</string>
+    <string name="about_me_dev_name">Balajitechlabs</string>
+    <string name="about_me_dev_handle">\@Balajitechlabs</string>
+    <string name="about_me_dev_bio">Building fast, tracker-free Android &amp; FOSS utilities.</string>
+    <string name="about_me_privacy_badge">Zero Trackers · 100% FOSS</string>
+    <string name="about_me_support_header">SUPPORT DEVELOPMENT</string>
+    <string name="about_me_upi_title">Donate via UPI</string>
+    <string name="about_me_upi_sub">balaji07@kotakbank · Open with UPI app</string>
+    <string name="about_me_razorpay_title">Donate via Razorpay</string>
+    <string name="about_me_razorpay_sub">razorpay.me/\@balajitechlabs</string>
+    <string name="about_me_community_header">COMMUNITY</string>
+    <string name="about_me_telegram_title">Telegram Community</string>
+    <string name="about_me_telegram_sub">Updates, tips &amp; feedback</string>
+    <string name="about_me_reddit_title">Reddit Community</string>
+    <string name="about_me_reddit_sub">r/balajitechlabs</string>
+    <string name="about_me_github_title">GitHub Profile</string>
+    <string name="about_me_github_sub">github.com/Balajitechlabs</string>
+    <string name="about_me_email_title">Contact Developer</string>
+    <string name="about_me_email_sub">balajitechlabs.github@gmail.com</string>
 </resources>

@@ -3,7 +3,18 @@ package com.balajitechlabs.btllink.ui.screens
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,9 +23,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlin.math.absoluteValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,16 +63,25 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.balajitechlabs.btllink.R
 import com.balajitechlabs.btllink.data.UrlShortener
+import com.balajitechlabs.btllink.ui.components.AboutMeFooter
+import com.balajitechlabs.btllink.ui.components.AboutMeSheet
+import com.balajitechlabs.btllink.ui.components.AboutSection
+import com.balajitechlabs.btllink.ui.components.AppUpdateSection
 import com.balajitechlabs.btllink.ui.components.ExpandableOptionalSection
 import com.balajitechlabs.btllink.ui.components.ExpirationChipRow
+import com.balajitechlabs.btllink.ui.components.FloatingNavItem
+import com.balajitechlabs.btllink.ui.components.FloatingPillNavBar
 import com.balajitechlabs.btllink.ui.components.IconToggleItem
+import com.balajitechlabs.btllink.ui.components.PermissionManagerSection
 import com.balajitechlabs.btllink.ui.components.QrCodeSheet
 import com.balajitechlabs.btllink.ui.components.RoundedCardContainer
-import com.balajitechlabs.btllink.ui.components.SegmentedPicker
+import com.balajitechlabs.btllink.ui.components.SettingsSectionHeader
 import com.balajitechlabs.btllink.ui.components.ShortLinkHistorySection
 import com.balajitechlabs.btllink.ui.components.ShortenErrorBanner
 import com.balajitechlabs.btllink.ui.components.ShortenPrimaryButton
 import com.balajitechlabs.btllink.ui.components.ShortenedResultCard
+import com.balajitechlabs.btllink.ui.components.UpdateReleaseDialog
+import com.balajitechlabs.btllink.util.AppUpdater
 import com.balajitechlabs.btllink.util.HapticUtil
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -71,7 +96,33 @@ fun ShortenerStudioScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
 
-    var selectedTab by remember { mutableIntStateOf(initialTab.coerceIn(0, 2)) }
+    val pagerState = rememberPagerState(
+        initialPage = initialTab.coerceIn(0, 2),
+        pageCount = { 3 },
+    )
+    val selectedTab = pagerState.currentPage
+    var resumeRefreshKey by remember { mutableIntStateOf(0) }
+    var availableUpdateBanner by remember { mutableStateOf<AppUpdater.UpdateInfo?>(null) }
+    var showUpdateDialog by remember { mutableStateOf(false) }
+    var showAboutMeSheet by remember { mutableStateOf(false) }
+    var logoSpinTarget by remember { mutableStateOf(0f) }
+    var logoPressed by remember { mutableStateOf(false) }
+    val logoRotation by animateFloatAsState(
+        targetValue = logoSpinTarget,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessLow,
+        ),
+        label = "logoRotation",
+    )
+    val logoScale by animateFloatAsState(
+        targetValue = if (logoPressed) 0.9f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "logoScale",
+    )
 
     var urlInput by remember { mutableStateOf(initialUrl) }
     var selectedExpiration by remember { mutableStateOf(UrlShortener.getDefaultExpiration(context)) }
@@ -93,7 +144,6 @@ fun ShortenerStudioScreen(
     var autoCopySetting by remember { mutableStateOf(UrlShortener.isAutoCopyEnabled(context)) }
     var autoStripSetting by remember { mutableStateOf(UrlShortener.isAutoStripTrackingEnabled(context)) }
     var notificationSetting by remember { mutableStateOf(UrlShortener.isNotificationEnabled(context)) }
-    var shareSheetEnabled by remember { mutableStateOf(UrlShortener.isShowInShareSheetEnabled(context)) }
     var shareSheetHistory by remember { mutableStateOf(UrlShortener.isShowHistoryInShareSheetEnabled(context)) }
     var shareSheetSimple by remember { mutableStateOf(UrlShortener.isShareSheetSimpleModeEnabled(context)) }
 
@@ -104,7 +154,6 @@ fun ShortenerStudioScreen(
         autoStripSetting = UrlShortener.isAutoStripTrackingEnabled(context)
         stripTrackingEnabled = autoStripSetting
         notificationSetting = UrlShortener.isNotificationEnabled(context)
-        shareSheetEnabled = UrlShortener.isShowInShareSheetEnabled(context)
         shareSheetHistory = UrlShortener.isShowHistoryInShareSheetEnabled(context)
         shareSheetSimple = UrlShortener.isShareSheetSimpleModeEnabled(context)
     }
@@ -121,6 +170,7 @@ fun ShortenerStudioScreen(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                resumeRefreshKey++
                 syncStateFromStore()
                 scope.launch {
                     if (UrlShortener.refreshHistoryStatuses(context)) {
@@ -136,6 +186,13 @@ fun ShortenerStudioScreen(
     LaunchedEffect(Unit) {
         if (UrlShortener.refreshHistoryStatuses(context)) {
             historyList = UrlShortener.getHistory(context)
+        }
+        // Auto-check GitHub for new releases on app launch
+        when (val check = AppUpdater.checkForUpdates()) {
+            is AppUpdater.CheckResult.UpdateAvailable -> {
+                availableUpdateBanner = check.info
+            }
+            else -> Unit
         }
         while (true) {
             delay(1_000)
@@ -177,73 +234,295 @@ fun ShortenerStudioScreen(
         historyList.find { it.shortUrl == url }?.isExpired(currentTimeMs) ?: false
     } ?: false
 
+    val activeCount = historyList.count { !it.isExpired(currentTimeMs) }
+    val expiredCount = historyList.size - activeCount
+
+    Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(innerPadding),
         ) {
-            // Essentials-inspired compact header with custom BTL-link badge
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                // Structured hero header with live saved count badge
                 Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.size(44.dp),
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.btl_link_logo),
-                            contentDescription = stringResource(R.string.app_name),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(8.dp),
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            tonalElevation = 2.dp,
+                            modifier = Modifier
+                                .size(46.dp)
+                                .graphicsLayer {
+                                    rotationZ = logoRotation
+                                    scaleX = logoScale
+                                    scaleY = logoScale
+                                }
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable {
+                                    HapticUtil.performVirtualKeyHaptic(view)
+                                    logoSpinTarget += 360f
+                                    scope.launch {
+                                        logoPressed = true
+                                        delay(120)
+                                        logoPressed = false
+                                    }
+                                },
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.btl_link_logo),
+                                contentDescription = stringResource(R.string.app_name),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(9.dp),
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = stringResource(R.string.app_name),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = stringResource(R.string.shorten_plugin_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                    ) {
+                        Text(
+                            text = if (activeCount > 0) "$activeCount active" else "btl.dpdns.org",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                         )
                     }
-                    Column {
-                        Text(
-                            text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = stringResource(R.string.shorten_plugin_subtitle),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                }
+
+                AnimatedVisibility(
+                    visible = availableUpdateBanner != null,
+                    enter = fadeIn() + expandVertically(spring(stiffness = Spring.StiffnessMediumLow)),
+                    exit = fadeOut() + shrinkVertically(),
+                ) {
+                    availableUpdateBanner?.let { update ->
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            tonalElevation = 2.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(18.dp))
+                                .clickable {
+                                    HapticUtil.performVirtualKeyHaptic(view)
+                                    showUpdateDialog = true
+                                },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(32.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.rounded_download_24),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.padding(7.dp),
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.update_available_title, update.versionName),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    )
+                                    Text(
+                                        text = "Tap to view notes & install",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
+                                    )
+                                }
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primary,
+                                ) {
+                                    Text(
+                                        text = "Install",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
 
-            val tabs = listOf(0, 1, 2)
-            val tabLabels = listOf(
-                stringResource(R.string.shorten_tab_create),
-                stringResource(R.string.shorten_tab_history),
-                stringResource(R.string.shorten_tab_settings),
-            )
-            SegmentedPicker(
-                items = tabs,
-                selectedItem = selectedTab,
-                onItemSelected = { selectedTab = it },
-                labelProvider = { tabLabels[it] },
-                modifier = Modifier.fillMaxWidth(),
-                cornerShape = MaterialTheme.shapes.extraLarge.topStart,
-            )
-
-            when (selectedTab) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                beyondViewportPageCount = 1,
+            ) { page ->
+                val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).absoluteValue
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            val scale = 1f - (0.04f * pageOffset.coerceIn(0f, 1f))
+                            scaleX = scale
+                            scaleY = scale
+                            alpha = 1f - (0.35f * pageOffset.coerceIn(0f, 1f))
+                        }
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .animateContentSize(
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessMediumLow,
+                            ),
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    when (page) {
                 0 -> {
+                    // Quick Actions strip
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceBright,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable {
+                                    HapticUtil.performVirtualKeyHaptic(view)
+                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                    val clipText = clipboard.primaryClip?.getItemAt(0)?.text?.toString()?.trim()
+                                    if (!clipText.isNullOrBlank()) {
+                                        urlInput = clipText
+                                        errorMessage = null
+                                    } else {
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.shorten_qs_no_url_clipboard),
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                    }
+                                },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.rounded_content_paste_24),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    text = "Paste",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceBright,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable {
+                                    HapticUtil.performVirtualKeyHaptic(view)
+                                    scope.launch { pagerState.animateScrollToPage(1) }
+                                },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.rounded_history_24),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    text = "$activeCount Saved",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceBright,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable {
+                                    HapticUtil.performVirtualKeyHaptic(view)
+                                    scope.launch { pagerState.animateScrollToPage(2) }
+                                },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.rounded_bolt_24),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    text = defaultExpiration.label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+                    }
+
                     RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier
@@ -423,8 +702,11 @@ fun ShortenerStudioScreen(
                                         autoCopyOnSuccess = true,
                                     )
                                     shortenedUrlResult = result
+                                    urlInput = ""
                                     customAliasInput = ""
                                     passcodeInput = ""
+                                    isAliasExpanded = false
+                                    isPasscodeExpanded = false
                                     historyList = UrlShortener.getHistory(context)
                                     if (UrlShortener.isAutoCopyEnabled(context)) {
                                         Toast.makeText(
@@ -442,16 +724,65 @@ fun ShortenerStudioScreen(
                         },
                     )
 
-                    ShortenErrorBanner(errorMessage = errorMessage)
+                    AnimatedVisibility(
+                        visible = errorMessage != null,
+                        enter = fadeIn() + expandVertically(spring(stiffness = Spring.StiffnessMediumLow)),
+                        exit = fadeOut() + shrinkVertically(),
+                    ) {
+                        ShortenErrorBanner(errorMessage = errorMessage)
+                    }
 
-                    ShortenedResultCard(
-                        shortUrl = shortenedUrlResult,
-                        onQrClick = { qrContentUri = it },
-                        isExpired = resultExpired,
-                    )
+                    AnimatedVisibility(
+                        visible = shortenedUrlResult != null,
+                        enter = fadeIn() + expandVertically(spring(stiffness = Spring.StiffnessMediumLow)),
+                        exit = fadeOut() + shrinkVertically(),
+                    ) {
+                        ShortenedResultCard(
+                            shortUrl = shortenedUrlResult,
+                            onQrClick = { qrContentUri = it },
+                            isExpired = resultExpired,
+                        )
+                    }
                 }
 
                 1 -> {
+                    // Dashboard Stats Row (Essentials style)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        val stats = listOf(
+                            Triple("Total", historyList.size.toString(), MaterialTheme.colorScheme.primary),
+                            Triple("Active", activeCount.toString(), MaterialTheme.colorScheme.tertiary),
+                            Triple("Expired", expiredCount.toString(), MaterialTheme.colorScheme.error),
+                        )
+                        stats.forEach { (label, value, color) ->
+                            Surface(
+                                shape = RoundedCornerShape(18.dp),
+                                color = MaterialTheme.colorScheme.surfaceBright,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(vertical = 12.dp, horizontal = 10.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = value,
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = color,
+                                    )
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     ShortLinkHistorySection(
                         historyList = historyList,
                         currentTimeMs = currentTimeMs,
@@ -461,11 +792,15 @@ fun ShortenerStudioScreen(
                 }
 
                 2 -> {
-                    Text(
-                        text = stringResource(R.string.shorten_settings_section_general),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 12.dp),
+                    AppUpdateSection(
+                        onUpdateFound = { info ->
+                            availableUpdateBanner = info
+                        },
+                    )
+
+                    SettingsSectionHeader(
+                        iconRes = R.drawable.rounded_settings_24,
+                        title = stringResource(R.string.shorten_settings_section_general),
                     )
 
                     RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
@@ -532,31 +867,17 @@ fun ShortenerStudioScreen(
                         )
                     }
 
-                    Text(
-                        text = stringResource(R.string.shorten_settings_section_share_sheet),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 12.dp),
+                    SettingsSectionHeader(
+                        iconRes = R.drawable.rounded_share_24,
+                        title = stringResource(R.string.shorten_settings_section_share_sheet),
                     )
 
                     RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
-                        IconToggleItem(
-                            iconRes = R.drawable.rounded_share_24,
-                            title = stringResource(R.string.shorten_settings_share_sheet_enabled_title),
-                            description = stringResource(R.string.shorten_settings_share_sheet_enabled_desc),
-                            isChecked = shareSheetEnabled,
-                            onCheckedChange = {
-                                shareSheetEnabled = it
-                                UrlShortener.setShowInShareSheetEnabled(context, it)
-                            },
-                        )
-
                         IconToggleItem(
                             iconRes = R.drawable.rounded_history_24,
                             title = stringResource(R.string.shorten_settings_share_sheet_history_title),
                             description = stringResource(R.string.shorten_settings_share_sheet_history_desc),
                             isChecked = shareSheetHistory,
-                            enabled = shareSheetEnabled,
                             onCheckedChange = {
                                 shareSheetHistory = it
                                 UrlShortener.setShowHistoryInShareSheetEnabled(context, it)
@@ -568,18 +889,70 @@ fun ShortenerStudioScreen(
                             title = stringResource(R.string.shorten_settings_share_sheet_simple_title),
                             description = stringResource(R.string.shorten_settings_share_sheet_simple_desc),
                             isChecked = shareSheetSimple,
-                            enabled = shareSheetEnabled,
                             onCheckedChange = {
                                 shareSheetSimple = it
                                 UrlShortener.setShareSheetSimpleModeEnabled(context, it)
                             },
                         )
                     }
+
+                    PermissionManagerSection(refreshKey = resumeRefreshKey)
+
+                    AboutSection()
+
+                    AboutMeFooter(
+                        onOpenAboutMe = { showAboutMeSheet = true },
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(108.dp))
+                }
+            }
         }
+    }
+
+    FloatingPillNavBar(
+        items = listOf(
+            FloatingNavItem(
+                index = 0,
+                labelRes = R.string.shorten_tab_create,
+                iconRes = R.drawable.rounded_link_24,
+            ),
+            FloatingNavItem(
+                index = 1,
+                labelRes = R.string.shorten_tab_history,
+                iconRes = R.drawable.rounded_history_24,
+                badgeCount = activeCount,
+            ),
+            FloatingNavItem(
+                index = 2,
+                labelRes = R.string.shorten_tab_settings,
+                iconRes = R.drawable.rounded_settings_24,
+                showDot = availableUpdateBanner != null,
+            ),
+        ),
+        selectedIndex = selectedTab,
+        onItemSelected = { target ->
+            scope.launch { pagerState.animateScrollToPage(target) }
+        },
+        modifier = Modifier.align(Alignment.BottomCenter),
+    )
+    }
+
+    if (showUpdateDialog) {
+        availableUpdateBanner?.let { info ->
+            UpdateReleaseDialog(
+                info = info,
+                onDismiss = { showUpdateDialog = false },
+            )
+        }
+    }
+
+    if (showAboutMeSheet) {
+        AboutMeSheet(
+            onDismiss = { showAboutMeSheet = false },
+        )
     }
 
     qrContentUri?.let { qrUri ->
