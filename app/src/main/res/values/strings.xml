@@ -186,7 +186,9 @@
     <string name="theme_mode_light">Light</string>
     <string name="theme_mode_dark">Dark</string>
     <string name="settings_dynamic_color_title">Dynamic Color</string>
-    <string name="settings_dynamic_color_desc">Match app colors to your wallpaper</string>
+    <string name="settings_dynamic_color_desc">Use wallpaper colors</string>
+    <string name="settings_pitch_black_title">Pitch Black</string>
+    <string name="settings_pitch_black_desc">Pure black background in dark mode</string>
 
     <string name="shorten_history_search_hint">Search links or aliases…</string>
     <string name="shorten_filter_all">All</string>

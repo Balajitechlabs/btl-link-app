@@ -3,6 +3,7 @@ package com.balajitechlabs.btllink.ui.theme
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -110,6 +111,15 @@ val Typography =
         labelSmall = TextStyle(fontFamily = GoogleSansFlex, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 16.sp),
     )
 
+private fun ColorScheme.asPitchBlack(): ColorScheme =
+    copy(
+        background = Color.Black,
+        surface = Color.Black,
+        surfaceContainer = Color.Black,
+        surfaceContainerLowest = Color.Black,
+        surfaceContainerLow = Color.Black,
+    )
+
 @Composable
 fun BtlLinkTheme(
     content: @Composable () -> Unit,
@@ -119,11 +129,13 @@ fun BtlLinkTheme(
 
     var themeMode by remember(context) { mutableStateOf(UrlShortener.getThemeMode(context)) }
     var dynamicColor by remember(context) { mutableStateOf(UrlShortener.isDynamicColorEnabled(context)) }
+    var pitchBlack by remember(context) { mutableStateOf(UrlShortener.isPitchBlackEnabled(context)) }
 
     DisposableEffect(context) {
         val listener = UrlShortener.registerHistoryListener(context) {
             themeMode = UrlShortener.getThemeMode(context)
             dynamicColor = UrlShortener.isDynamicColorEnabled(context)
+            pitchBlack = UrlShortener.isPitchBlackEnabled(context)
         }
         onDispose {
             UrlShortener.unregisterHistoryListener(context, listener)
@@ -136,7 +148,7 @@ fun BtlLinkTheme(
         UrlShortener.ThemeMode.DARK -> true
     }
 
-    val colorScheme =
+    val baseScheme =
         when {
             dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
                 if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
@@ -144,6 +156,8 @@ fun BtlLinkTheme(
             darkTheme -> DarkColorScheme
             else -> LightColorScheme
         }
+
+    val colorScheme = if (darkTheme && pitchBlack) baseScheme.asPitchBlack() else baseScheme
 
     MaterialTheme(
         colorScheme = colorScheme,

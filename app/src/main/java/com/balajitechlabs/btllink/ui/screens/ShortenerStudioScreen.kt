@@ -162,6 +162,7 @@ fun ShortenerStudioScreen(
     var shareSheetSimple by remember { mutableStateOf(UrlShortener.isShareSheetSimpleModeEnabled(context)) }
     var themeMode by remember { mutableStateOf(UrlShortener.getThemeMode(context)) }
     var dynamicColorEnabled by remember { mutableStateOf(UrlShortener.isDynamicColorEnabled(context)) }
+    var pitchBlackEnabled by remember { mutableStateOf(UrlShortener.isPitchBlackEnabled(context)) }
 
     fun syncStateFromStore() {
         historyList = UrlShortener.getHistory(context)
@@ -174,6 +175,7 @@ fun ShortenerStudioScreen(
         shareSheetSimple = UrlShortener.isShareSheetSimpleModeEnabled(context)
         themeMode = UrlShortener.getThemeMode(context)
         dynamicColorEnabled = UrlShortener.isDynamicColorEnabled(context)
+        pitchBlackEnabled = UrlShortener.isPitchBlackEnabled(context)
     }
 
     val submitShorten: () -> Unit = submit@{
@@ -943,6 +945,17 @@ fun ShortenerStudioScreen(
                                 },
                             )
                         }
+
+                        IconToggleItem(
+                            iconRes = R.drawable.rounded_visibility_24,
+                            title = stringResource(R.string.settings_pitch_black_title),
+                            description = stringResource(R.string.settings_pitch_black_desc),
+                            isChecked = pitchBlackEnabled,
+                            onCheckedChange = {
+                                pitchBlackEnabled = it
+                                UrlShortener.setPitchBlackEnabled(context, it)
+                            },
+                        )
                     }
 
                     SettingsSectionHeader(

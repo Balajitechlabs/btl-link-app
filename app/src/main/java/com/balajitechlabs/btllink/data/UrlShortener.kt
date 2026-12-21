@@ -39,6 +39,7 @@ object UrlShortener {
     private const val PREF_KEY_LAST_ESSENTIALS_INTENT_AT = "last_essentials_intent_at"
     private const val PREF_KEY_THEME_MODE = "app_theme_mode"
     private const val PREF_KEY_DYNAMIC_COLOR = "app_dynamic_color"
+    private const val PREF_KEY_PITCH_BLACK = "app_pitch_black"
 
     const val MAX_HISTORY_ITEMS = 200
 
@@ -212,6 +213,13 @@ object UrlShortener {
 
     fun setDynamicColorEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(PREF_KEY_DYNAMIC_COLOR, enabled).apply()
+    }
+
+    fun isPitchBlackEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(PREF_KEY_PITCH_BLACK, false)
+
+    fun setPitchBlackEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(PREF_KEY_PITCH_BLACK, enabled).apply()
     }
 
     fun registerHistoryListener(
