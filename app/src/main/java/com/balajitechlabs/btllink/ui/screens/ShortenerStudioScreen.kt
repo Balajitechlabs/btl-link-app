@@ -46,10 +46,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import kotlin.math.absoluteValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.toShape
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -148,25 +145,24 @@ fun ShortenerStudioScreen(
         label = "logoScale",
     )
     val heroLoop = rememberInfiniteTransition(label = "heroLogoLoop")
-    val haloRotation by heroLoop.animateFloat(
+    val idleRotation by heroLoop.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 18000, easing = LinearEasing),
+            animation = tween(durationMillis = 20000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart,
         ),
-        label = "haloRotation",
+        label = "idleLogoRotation",
     )
     val logoBreath by heroLoop.animateFloat(
-        initialValue = 0.97f,
-        targetValue = 1.04f,
+        initialValue = 0.96f,
+        targetValue = 1.05f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2600, easing = LinearEasing),
+            animation = tween(durationMillis = 2400, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "logoBreath",
     )
-    val haloShape = MaterialShapes.Cookie12Sided.toShape()
 
     var urlInput by remember { mutableStateOf(initialUrl) }
     var selectedExpiration by remember { mutableStateOf(UrlShortener.getDefaultExpiration(context)) }
@@ -374,14 +370,18 @@ fun ShortenerStudioScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Box(
+                        Icon(
+                            painter = painterResource(id = R.drawable.btl_link_logo),
+                            contentDescription = stringResource(R.string.app_name),
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier
-                                .size(76.dp)
+                                .size(60.dp)
                                 .graphicsLayer {
+                                    rotationZ = idleRotation + logoRotation
                                     scaleX = logoScale * logoBreath
                                     scaleY = logoScale * logoBreath
                                 }
-                                .clip(haloShape)
+                                .clip(CircleShape)
                                 .clickable {
                                     HapticUtil.performVirtualKeyHaptic(view)
                                     logoSpinTarget += 360f
@@ -391,39 +391,7 @@ fun ShortenerStudioScreen(
                                         logoPressed = false
                                     }
                                 },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .graphicsLayer { rotationZ = haloRotation }
-                                    .clip(haloShape)
-                                    .background(
-                                        Brush.sweepGradient(
-                                            colors = listOf(
-                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
-                                                MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f),
-                                                MaterialTheme.colorScheme.primaryContainer,
-                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
-                                            ),
-                                        ),
-                                    ),
-                            )
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surfaceContainer,
-                                modifier = Modifier
-                                    .size(62.dp)
-                                    .graphicsLayer { rotationZ = logoRotation },
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.btl_link_logo),
-                                    contentDescription = stringResource(R.string.app_name),
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(14.dp),
-                                )
-                            }
-                        }
+                        )
                         Text(
                             text = stringResource(R.string.app_name),
                             style = MaterialTheme.typography.titleLarge,

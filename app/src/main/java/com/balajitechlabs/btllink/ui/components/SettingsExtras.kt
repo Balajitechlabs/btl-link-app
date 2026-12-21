@@ -317,7 +317,7 @@ fun EssentialsConnectionRow(
                     openExternalUrl(context, EssentialsStatus.ESSENTIALS_GITHUB_URL)
                 }
             },
-            shape = RoundedCornerShape(12.dp),
+            shape = CircleShape,
         ) {
             Text(
                 text = stringResource(
@@ -884,7 +884,7 @@ fun AppUpdateSection(
                 shape = CircleShape,
             ) {
                 Icon(
-                    painter = painterResource(id = R.drawable.rounded_download_24),
+                    painter = painterResource(id = R.drawable.rounded_refresh_24),
                     contentDescription = stringResource(R.string.update_check_title),
                     modifier = Modifier.size(20.dp),
                 )

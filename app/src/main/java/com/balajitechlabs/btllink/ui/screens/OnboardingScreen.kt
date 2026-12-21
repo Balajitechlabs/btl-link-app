@@ -45,16 +45,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.toShape
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -143,16 +139,15 @@ fun OnboardingScreen(
         ),
         label = "logoFloatY",
     )
-    val haloSpin by floatAnim.animateFloat(
+    val logoSpin by floatAnim.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 16000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart,
         ),
-        label = "onboardingHaloSpin",
+        label = "onboardingLogoSpin",
     )
-    val haloShape = MaterialShapes.Cookie12Sided.toShape()
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -225,41 +220,17 @@ fun OnboardingScreen(
                     when (page) {
                         // 1. Welcome
                         0 -> {
-                            Box(
+                            Icon(
+                                painter = painterResource(id = R.drawable.btl_link_logo),
+                                contentDescription = stringResource(R.string.app_name),
+                                tint = scheme.primary,
                                 modifier = Modifier
-                                    .size(116.dp)
-                                    .graphicsLayer { translationY = logoFloat },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .graphicsLayer { rotationZ = haloSpin }
-                                        .clip(haloShape)
-                                        .background(
-                                            Brush.sweepGradient(
-                                                colors = listOf(
-                                                    scheme.primary.copy(alpha = 0.9f),
-                                                    scheme.tertiary.copy(alpha = 0.3f),
-                                                    scheme.primaryContainer,
-                                                    scheme.primary.copy(alpha = 0.9f),
-                                                ),
-                                            ),
-                                        ),
-                                )
-                                Surface(
-                                    shape = CircleShape,
-                                    color = scheme.surfaceContainer,
-                                    modifier = Modifier.size(94.dp),
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.btl_link_logo),
-                                        contentDescription = stringResource(R.string.app_name),
-                                        tint = scheme.primary,
-                                        modifier = Modifier.padding(20.dp),
-                                    )
-                                }
-                            }
+                                    .size(96.dp)
+                                    .graphicsLayer {
+                                        translationY = logoFloat
+                                        rotationZ = logoSpin
+                                    },
+                            )
                             Spacer(modifier = Modifier.height(24.dp))
                             Text(
                                 text = stringResource(R.string.onboarding_welcome_title),
@@ -279,14 +250,14 @@ fun OnboardingScreen(
                         // 2. Privacy & Terms
                         1 -> {
                             Surface(
-                                shape = RoundedCornerShape(20.dp),
-                                color = scheme.primaryContainer,
+                                shape = CircleShape,
+                                color = scheme.primary,
                                 modifier = Modifier.size(64.dp),
                             ) {
                                 Icon(
                                     painter = painterResource(id = R.drawable.rounded_shield_24),
                                     contentDescription = null,
-                                    tint = scheme.onPrimaryContainer,
+                                    tint = scheme.onPrimary,
                                     modifier = Modifier.padding(16.dp),
                                 )
                             }
@@ -339,14 +310,14 @@ fun OnboardingScreen(
                         // 3. Permissions (optional)
                         2 -> {
                             Surface(
-                                shape = RoundedCornerShape(20.dp),
-                                color = scheme.primaryContainer,
+                                shape = CircleShape,
+                                color = scheme.primary,
                                 modifier = Modifier.size(64.dp),
                             ) {
                                 Icon(
                                     painter = painterResource(id = R.drawable.rounded_notification_settings_24),
                                     contentDescription = null,
-                                    tint = scheme.onPrimaryContainer,
+                                    tint = scheme.onPrimary,
                                     modifier = Modifier.padding(16.dp),
                                 )
                             }
@@ -401,14 +372,14 @@ fun OnboardingScreen(
                         // 4. Ready & Essentials
                         3 -> {
                             Surface(
-                                shape = RoundedCornerShape(20.dp),
-                                color = scheme.primaryContainer,
+                                shape = CircleShape,
+                                color = scheme.primary,
                                 modifier = Modifier.size(64.dp),
                             ) {
                                 Icon(
                                     painter = painterResource(id = R.drawable.rounded_check_24),
                                     contentDescription = null,
-                                    tint = scheme.onPrimaryContainer,
+                                    tint = scheme.onPrimary,
                                     modifier = Modifier.padding(16.dp),
                                 )
                             }
@@ -605,14 +576,31 @@ private fun OnboardingPermRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        FilledTonalButton(
-            onClick = onClick,
-            shape = CircleShape,
-        ) {
-            Text(
-                text = stringResource(if (granted) R.string.perm_status_granted else R.string.perm_action_grant),
-                style = MaterialTheme.typography.labelMedium,
-            )
+        if (granted) {
+            FilledTonalButton(
+                onClick = onClick,
+                shape = CircleShape,
+            ) {
+                Text(
+                    text = stringResource(R.string.perm_status_granted),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
+        } else {
+            Button(
+                onClick = onClick,
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+            ) {
+                Text(
+                    text = stringResource(R.string.perm_action_grant),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
     }
 }
