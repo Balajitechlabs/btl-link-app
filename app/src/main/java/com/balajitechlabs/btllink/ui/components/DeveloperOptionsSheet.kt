@@ -52,7 +52,9 @@ import com.balajitechlabs.btllink.R
 import com.balajitechlabs.btllink.ShareShortenActivity
 import com.balajitechlabs.btllink.data.UrlShortener
 import com.balajitechlabs.btllink.util.AppUpdater
+import com.balajitechlabs.btllink.util.EssentialsStatus
 import com.balajitechlabs.btllink.util.HapticUtil
+import android.text.format.DateUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -114,14 +116,29 @@ fun DeveloperOptionsSheet(
 
     val notifGranted = remember { hasNotificationAccess(context) }
     val installGranted = remember { AppUpdater.canInstallUnknownApps(context) }
+    val essentialsStatus = remember { EssentialsStatus.check(context) }
+    val lastEssentialsAt = remember { UrlShortener.getLastEssentialsIntentAt(context) }
 
-    val diagnosticsText = remember(domainInput, notifGranted, installGranted) {
+    val diagnosticsText = remember(domainInput, notifGranted, installGranted, essentialsStatus, lastEssentialsAt) {
+        val lastTrigger = if (lastEssentialsAt > 0L) {
+            DateUtils.getRelativeTimeSpanString(
+                lastEssentialsAt,
+                System.currentTimeMillis(),
+                DateUtils.MINUTE_IN_MILLIS,
+            ).toString()
+        } else {
+            "never"
+        }
         buildString {
             appendLine("App: ${BuildConfig.APPLICATION_ID}")
             appendLine("Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
             appendLine("Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
             appendLine("Backend: ${domainInput.trim()}")
             appendLine("Intent: ${ShareShortenActivity.ACTION_ESSENTIALS_SHORTEN_LINK}")
+            appendLine(
+                "Essentials: ${if (essentialsStatus.isInstalled) "installed (v${essentialsStatus.versionName ?: "?"})" else "not installed"}",
+            )
+            appendLine("Last SHORTEN_LINK: $lastTrigger")
             appendLine("Notifications: ${if (notifGranted) "granted" else "denied"}")
             appendLine("Install Unknown Apps: ${if (installGranted) "granted" else "denied"}")
         }.trim()

@@ -172,4 +172,12 @@
     <string name="dev_backend_url_label">API Base URL</string>
     <string name="dev_options_section_diagnostics">Diagnostics</string>
     <string name="dev_copy_diagnostics">Copy Diagnostics</string>
+
+    <string name="essentials_status_connected">Essentials Connected</string>
+    <string name="essentials_status_not_installed">Essentials Not Installed</string>
+    <string name="essentials_status_intent_ready">Intent ready</string>
+    <string name="essentials_status_install_hint">Install Essentials for one-tap link shortening</string>
+    <string name="essentials_last_triggered">Last trigger: %1$s</string>
+    <string name="essentials_action_open">Open</string>
+    <string name="essentials_action_get">Get</string>
 </resources>

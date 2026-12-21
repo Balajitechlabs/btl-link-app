@@ -68,6 +68,7 @@ import com.balajitechlabs.btllink.ui.components.AboutMeSheet
 import com.balajitechlabs.btllink.ui.components.AboutSection
 import com.balajitechlabs.btllink.ui.components.AppUpdateSection
 import com.balajitechlabs.btllink.ui.components.DeveloperOptionsSheet
+import com.balajitechlabs.btllink.ui.components.EssentialsConnectionRow
 import com.balajitechlabs.btllink.ui.components.ExpandableOptionalSection
 import com.balajitechlabs.btllink.ui.components.ExpirationChipRow
 import com.balajitechlabs.btllink.ui.components.FloatingNavItem
@@ -875,6 +876,8 @@ fun ShortenerStudioScreen(
                     )
 
                     RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
+                        EssentialsConnectionRow(refreshKey = resumeRefreshKey)
+
                         IconToggleItem(
                             iconRes = R.drawable.rounded_history_24,
                             title = stringResource(R.string.shorten_settings_share_sheet_history_title),

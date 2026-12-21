@@ -80,6 +80,9 @@ class ShareShortenActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val isEssentialsIntent = intent.action == ACTION_ESSENTIALS_SHORTEN_LINK
+        if (isEssentialsIntent) {
+            UrlShortener.recordEssentialsIntent(this)
+        }
         val rawText = when (intent.action) {
             ACTION_ESSENTIALS_SHORTEN_LINK -> intent.getStringExtra(Intent.EXTRA_TEXT)
             Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)

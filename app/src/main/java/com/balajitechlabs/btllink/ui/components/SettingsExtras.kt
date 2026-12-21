@@ -53,8 +53,11 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.balajitechlabs.btllink.BuildConfig
 import com.balajitechlabs.btllink.R
+import com.balajitechlabs.btllink.data.UrlShortener
 import com.balajitechlabs.btllink.util.AppUpdater
+import com.balajitechlabs.btllink.util.EssentialsStatus
 import com.balajitechlabs.btllink.util.HapticUtil
+import android.text.format.DateUtils
 import kotlinx.coroutines.launch
 
 private fun isNotificationPermissionGranted(context: Context): Boolean {
@@ -186,6 +189,134 @@ fun AppHeroSettingsCard(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun EssentialsConnectionRow(
+    refreshKey: Int,
+) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val status = remember(refreshKey) { EssentialsStatus.check(context) }
+    val lastIntentMs = remember(refreshKey) { UrlShortener.getLastEssentialsIntentAt(context) }
+    val lastUsedText = remember(lastIntentMs) {
+        if (lastIntentMs > 0L) {
+            DateUtils.getRelativeTimeSpanString(
+                lastIntentMs,
+                System.currentTimeMillis(),
+                DateUtils.MINUTE_IN_MILLIS,
+            ).toString()
+        } else {
+            null
+        }
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.extraSmall)
+            .background(MaterialTheme.colorScheme.surfaceBright)
+            .clickable {
+                HapticUtil.performVirtualKeyHaptic(view)
+                if (status.isInstalled) {
+                    EssentialsStatus.openEssentials(context)
+                } else {
+                    openExternalUrl(context, EssentialsStatus.ESSENTIALS_GITHUB_URL)
+                }
+            }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = if (status.isInstalled) {
+                MaterialTheme.colorScheme.primaryContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerHigh
+            },
+            modifier = Modifier.size(38.dp),
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.rounded_link_24),
+                contentDescription = null,
+                tint = if (status.isInstalled) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.padding(9.dp),
+            )
+        }
+
+        Column(modifier = Modifier.weight(1f)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = if (status.isInstalled) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.outline
+                    },
+                    modifier = Modifier.size(7.dp),
+                ) {}
+                Text(
+                    text = stringResource(
+                        if (status.isInstalled) {
+                            R.string.essentials_status_connected
+                        } else {
+                            R.string.essentials_status_not_installed
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            val detail = buildString {
+                if (status.isInstalled) {
+                    append("Essentials")
+                    status.versionName?.let { append(" v$it") }
+                    append(" · ")
+                    append(stringResource(R.string.essentials_status_intent_ready))
+                } else {
+                    append(stringResource(R.string.essentials_status_install_hint))
+                }
+                if (lastUsedText != null) {
+                    append("\n")
+                    append(stringResource(R.string.essentials_last_triggered, lastUsedText))
+                }
+            }
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        FilledTonalButton(
+            onClick = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                if (status.isInstalled) {
+                    EssentialsStatus.openEssentials(context)
+                } else {
+                    openExternalUrl(context, EssentialsStatus.ESSENTIALS_GITHUB_URL)
+                }
+            },
+            shape = RoundedCornerShape(12.dp),
+        ) {
+            Text(
+                text = stringResource(
+                    if (status.isInstalled) R.string.essentials_action_open else R.string.essentials_action_get,
+                ),
+                style = MaterialTheme.typography.labelMedium,
+            )
         }
     }
 }

@@ -36,6 +36,7 @@ object UrlShortener {
     private const val PREF_KEY_NOTIFICATIONS_ENABLED = "url_shortener_notifications_enabled"
     private const val PREF_KEY_SHARE_SHEET_HISTORY = "url_shortener_share_sheet_history"
     private const val PREF_KEY_SHARE_SHEET_SIMPLE = "url_shortener_share_sheet_simple"
+    private const val PREF_KEY_LAST_ESSENTIALS_INTENT_AT = "last_essentials_intent_at"
 
     const val NOTIFICATION_ID = 830830
     private const val NOTIFICATION_CHANNEL_ID = "btl_link_channel"
@@ -179,6 +180,13 @@ object UrlShortener {
     fun setShareSheetSimpleModeEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(PREF_KEY_SHARE_SHEET_SIMPLE, enabled).apply()
     }
+
+    fun recordEssentialsIntent(context: Context, timestampMs: Long = System.currentTimeMillis()) {
+        prefs(context).edit().putLong(PREF_KEY_LAST_ESSENTIALS_INTENT_AT, timestampMs).apply()
+    }
+
+    fun getLastEssentialsIntentAt(context: Context): Long =
+        prefs(context).getLong(PREF_KEY_LAST_ESSENTIALS_INTENT_AT, 0L)
 
     fun registerHistoryListener(
         context: Context,
