@@ -10,6 +10,7 @@
 
     <queries>
         <package android:name="com.sameerasw.essentials" />
+        <package android:name="com.sameerasw.island" />
     </queries>
 
     <application
