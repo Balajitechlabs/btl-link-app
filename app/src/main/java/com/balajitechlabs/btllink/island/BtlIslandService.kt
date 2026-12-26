@@ -50,6 +50,7 @@ import com.sameerasw.island.sdk.BriefCardPayload
 import com.sameerasw.island.sdk.HostInfo
 import com.sameerasw.island.sdk.IslandCardShape
 import com.sameerasw.island.sdk.IslandHostHandle
+import com.sameerasw.island.sdk.IslandOptionPayload
 import com.sameerasw.island.sdk.IslandPayload
 import com.sameerasw.island.sdk.IslandSurfaceKey
 import com.sameerasw.island.sdk.IslandTone
@@ -61,15 +62,44 @@ class BtlIslandService : ComposeIslandProviderService() {
     companion object {
         private const val CARD_KEY = "links"
         private const val ICON_ID = "btl_link_icon"
+        private const val ISLAND_PREFS = "btl_island_prefs"
+        private const val OPT_SHOW_EXPIRED = "show_expired"
+        private const val OPT_SHOW_COUNT_BADGE = "show_count_badge"
+        private const val OPT_OPEN_IN_SHEET = "open_in_sheet"
     }
 
     private var historyState by mutableStateOf<List<UrlShortener.ShortLinkHistoryItem>>(emptyList())
+    private var showExpiredState by mutableStateOf(false)
+    private var showCountBadgeState by mutableStateOf(true)
+    private var openInSheetState by mutableStateOf(true)
     private var hostHandle: IslandHostHandle? = null
     private var historyListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
     private var cachedIcon: Bitmap? = null
 
+    private fun islandPrefs(): SharedPreferences =
+        getSharedPreferences(ISLAND_PREFS, MODE_PRIVATE)
+
+    private fun loadOptions() {
+        val prefs = islandPrefs()
+        showExpiredState = prefs.getBoolean(OPT_SHOW_EXPIRED, false)
+        showCountBadgeState = prefs.getBoolean(OPT_SHOW_COUNT_BADGE, true)
+        openInSheetState = prefs.getBoolean(OPT_OPEN_IN_SHEET, true)
+    }
+
+    override fun onOptionChanged(key: String, checked: Boolean) {
+        when (key) {
+            OPT_SHOW_EXPIRED -> showExpiredState = checked
+            OPT_SHOW_COUNT_BADGE -> showCountBadgeState = checked
+            OPT_OPEN_IN_SHEET -> openInSheetState = checked
+            else -> return
+        }
+        islandPrefs().edit().putBoolean(key, checked).apply()
+        refreshAndPublish()
+    }
+
     override fun onAttached(host: IslandHostHandle, info: HostInfo) {
         hostHandle = host
+        loadOptions()
         refreshAndPublish()
         if (historyListener == null) {
             historyListener = UrlShortener.registerHistoryListener(this) {
@@ -111,10 +141,27 @@ class BtlIslandService : ComposeIslandProviderService() {
                     subtitle = subtitle,
                     iconId = if (icon != null) ICON_ID else null,
                     tone = IslandTone.ACCENT,
-                    trailingText = if (items.isNotEmpty()) "${items.size}" else null,
+                    trailingText = if (showCountBadgeState && items.isNotEmpty()) "${items.size}" else null,
                     pageHeightDp = 260,
                     shape = IslandCardShape.SQUARE,
                     drawsContent = true,
+                ),
+            ),
+            options = listOf(
+                IslandOptionPayload(
+                    key = OPT_OPEN_IN_SHEET,
+                    title = "Open in bottom sheet",
+                    checked = openInSheetState,
+                ),
+                IslandOptionPayload(
+                    key = OPT_SHOW_EXPIRED,
+                    title = "Show expired links",
+                    checked = showExpiredState,
+                ),
+                IslandOptionPayload(
+                    key = OPT_SHOW_COUNT_BADGE,
+                    title = "Show count badge",
+                    checked = showCountBadgeState,
                 ),
             ),
         )
@@ -202,19 +249,21 @@ class BtlIslandService : ComposeIslandProviderService() {
                     tint = accent,
                     modifier = Modifier.size(56.dp),
                 )
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(accent.copy(alpha = 0.16f))
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "${items.size}",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = accent,
-                    )
+                if (showCountBadgeState) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(accent.copy(alpha = 0.16f))
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "${items.size}",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = accent,
+                        )
+                    }
                 }
             }
 
@@ -252,7 +301,7 @@ class BtlIslandService : ComposeIslandProviderService() {
         val surfaceColor = contentColor.copy(alpha = 0.08f)
         val accent = info?.accent?.let { Color(it) } ?: contentColor
         val now = System.currentTimeMillis()
-        val recent = items.take(4)
+        val recent = (if (showExpiredState) items else items.filter { !it.isExpired(now) }).take(4)
 
         Box(
             modifier = Modifier
@@ -320,6 +369,9 @@ class BtlIslandService : ComposeIslandProviderService() {
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(surfaceColor)
                                 .clickable {
+                                    if (openInSheetState) {
+                                        UrlShortener.setPendingOpenSheet(this@BtlIslandService, true)
+                                    }
                                     UrlShortener.setPendingOpenUrl(
                                         context = this@BtlIslandService,
                                         url = link.shortUrl,

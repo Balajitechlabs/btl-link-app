@@ -8,6 +8,7 @@ import androidx.core.net.toUri
 
 object EssentialsStatus {
     const val ESSENTIALS_PACKAGE = "com.sameerasw.essentials"
+    const val ISLAND_PACKAGE = "com.sameerasw.island"
     const val ESSENTIALS_GITHUB_URL = "https://github.com/sameerasw/essentials"
     const val ESSENTIALS_LINK_SHORTENERS_URI = "https://sameerasw.com/essentials/open/link-shorteners"
 
@@ -15,9 +16,26 @@ object EssentialsStatus {
         val isInstalled: Boolean,
         val versionName: String? = null,
         val versionCode: Long = 0L,
+        val isIslandInstalled: Boolean = false,
     )
 
+    fun checkIsland(context: Context): Boolean {
+        return try {
+            val pm = context.packageManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getPackageInfo(ISLAND_PACKAGE, PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(ISLAND_PACKAGE, 0)
+            }
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     fun check(context: Context): Status {
+        val islandInstalled = checkIsland(context)
         return try {
             val pm = context.packageManager
             val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -36,9 +54,10 @@ object EssentialsStatus {
                 isInstalled = true,
                 versionName = info.versionName,
                 versionCode = code,
+                isIslandInstalled = islandInstalled,
             )
         } catch (_: Exception) {
-            Status(isInstalled = false)
+            Status(isInstalled = false, isIslandInstalled = islandInstalled)
         }
     }
 
