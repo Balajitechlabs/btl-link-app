@@ -232,6 +232,7 @@ fun ShortenerStudioScreen(
     var currentTimeMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var qrContentUri by remember { mutableStateOf<String?>(null) }
 
+    var selectedDomain by remember { mutableStateOf(UrlShortener.getCustomDomain(context)) }
     var defaultExpiration by remember { mutableStateOf(UrlShortener.getDefaultExpiration(context)) }
     var autoCopySetting by remember { mutableStateOf(UrlShortener.isAutoCopyEnabled(context)) }
     var autoStripSetting by remember { mutableStateOf(UrlShortener.isAutoStripTrackingEnabled(context)) }
@@ -246,6 +247,7 @@ fun ShortenerStudioScreen(
 
     fun syncStateFromStore() {
         historyList = UrlShortener.getHistory(context)
+        selectedDomain = UrlShortener.getCustomDomain(context)
         defaultExpiration = UrlShortener.getDefaultExpiration(context)
         autoCopySetting = UrlShortener.isAutoCopyEnabled(context)
         autoStripSetting = UrlShortener.isAutoStripTrackingEnabled(context)
@@ -826,6 +828,40 @@ fun ShortenerStudioScreen(
                     )
 
                     RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(MaterialTheme.shapes.extraSmall)
+                                .background(MaterialTheme.colorScheme.surfaceBright)
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.shorten_settings_domain_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(
+                                text = stringResource(R.string.shorten_settings_domain_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            SegmentedPicker(
+                                items = UrlShortener.SUPPORTED_DOMAINS,
+                                selectedItem = UrlShortener.SUPPORTED_DOMAINS.find {
+                                    it.equals(selectedDomain, ignoreCase = true)
+                                } ?: UrlShortener.DEFAULT_DOMAIN,
+                                onItemSelected = { domain ->
+                                    selectedDomain = domain
+                                    UrlShortener.setCustomDomain(context, domain)
+                                },
+                                labelProvider = {
+                                    it.removePrefix("https://").removePrefix("http://").trimEnd('/')
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()

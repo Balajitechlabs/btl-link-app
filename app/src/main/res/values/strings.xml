@@ -221,4 +221,6 @@
     <string name="island_provider_desc">Shows your recent shortened links and active count in Brief.</string>
     <string name="perm_battery_title">Unrestricted battery</string>
     <string name="perm_battery_desc">Prevents Vivo/OEMs from killing the Island service in the background</string>
+    <string name="shorten_settings_domain_title">Short link domain</string>
+    <string name="shorten_settings_domain_desc">Choose which domain new links use</string>
 </resources>

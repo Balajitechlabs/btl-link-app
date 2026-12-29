@@ -55,6 +55,8 @@ object UrlShortener {
     const val NOTIFICATION_ID = 830830
     private const val NOTIFICATION_CHANNEL_ID = "btl_link_channel"
     const val DEFAULT_DOMAIN = "https://btl.dpdns.org"
+    const val SECONDARY_DOMAIN = "https://s-url.devs.dev"
+    val SUPPORTED_DOMAINS = listOf(DEFAULT_DOMAIN, SECONDARY_DOMAIN)
     const val MAX_ALIAS_LENGTH = 32
     const val MAX_INTENT_URL_LENGTH = 2048
     private val ALIAS_PATTERN = Regex("^[a-zA-Z0-9_-]+$")
@@ -597,6 +599,7 @@ object UrlShortener {
             val payload = JSONObject().apply {
                 put("url", cleanedUrl)
                 put("expiration", expiration.key)
+                put("domain", baseDomain)
                 if (trimmedSlug != null) put("customSlug", trimmedSlug)
                 if (trimmedPasscode != null) put("passcode", trimmedPasscode)
                 put("stripTracking", shouldClean)
