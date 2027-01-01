@@ -149,6 +149,23 @@ class UrlShortenerTest {
     }
 
     @Test
+    fun pruneHourlyTimestampsKeepsOnlyRollingHourWindow() {
+        val now = 10_000_000L
+        val timestamps = listOf(
+            now - 3_600_001L, // expired (>1h)
+            now - 3_600_000L, // exact boundary (excluded)
+            now - 3_599_999L, // kept
+            now - 60_000L,    // kept
+            now + 5_000L,     // future (excluded)
+            now,              // kept
+        )
+        assertEquals(
+            listOf(now - 3_599_999L, now - 60_000L, now),
+            UrlShortener.pruneHourlyTimestamps(timestamps, now),
+        )
+    }
+
+    @Test
     fun thirdPartyAliasFollowsIsGdRules() {
         assertTrue(UrlShortener.isValidThirdPartyAlias("my_link_1"))
         assertFalse(UrlShortener.isValidThirdPartyAlias("abcd")) // too short (<5)
