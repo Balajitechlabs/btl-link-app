@@ -15,6 +15,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -100,7 +102,8 @@ fun shareShortLink(context: Context, shortUrl: String) {
 
 fun openShortLinkInspect(context: Context, shortUrl: String) {
     try {
-        val inspectUri = "$shortUrl+".toUri()
+        val suffix = if (UrlShortener.isThirdPartyDomain(shortUrl)) "-" else "+"
+        val inspectUri = "$shortUrl$suffix".toUri()
         context.startActivity(
             Intent(Intent.ACTION_VIEW, inspectUri).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -537,11 +540,13 @@ fun ShortLinkHistorySection(
         } else {
             val activeCount = historyList.count { !it.isExpired(currentTimeMs) }
             val expiredCount = historyList.size - activeCount
+            val thirdPartyCount = historyList.count { UrlShortener.isThirdPartyDomain(it.shortUrl) }
             val trimmedQuery = searchQuery.trim().lowercase()
             val filteredList = historyList.filter { item ->
                 val matchesFilter = when (selectedFilter) {
                     1 -> !item.isExpired(currentTimeMs)
                     2 -> item.isExpired(currentTimeMs)
+                    3 -> UrlShortener.isThirdPartyDomain(item.shortUrl)
                     else -> true
                 }
                 val matchesQuery = trimmedQuery.isEmpty() ||
@@ -579,15 +584,20 @@ fun ShortLinkHistorySection(
             )
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val filters = listOf(
-                    0 to "${stringResource(R.string.shorten_filter_all)} (${historyList.size})",
-                    1 to "${stringResource(R.string.shorten_filter_active)} ($activeCount)",
-                    2 to "${stringResource(R.string.shorten_filter_expired)} ($expiredCount)",
-                )
+                val filters = buildList {
+                    add(0 to "${stringResource(R.string.shorten_filter_all)} (${historyList.size})")
+                    add(1 to "${stringResource(R.string.shorten_filter_active)} ($activeCount)")
+                    add(2 to "${stringResource(R.string.shorten_filter_expired)} ($expiredCount)")
+                    if (thirdPartyCount > 0) {
+                        add(3 to "${stringResource(R.string.shorten_filter_third_party)} ($thirdPartyCount)")
+                    }
+                }
                 filters.forEach { (idx, label) ->
                     FilterChip(
                         selected = selectedFilter == idx,
