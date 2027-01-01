@@ -2,7 +2,7 @@
 
 All notable changes to BTL-link are documented in this file.
 
-## Unreleased (v0.6)
+## v0.6 (2027-01-01)
 
 ### Added
 - Optional third-party shortening via `is.gd` and `v.gd` directly from the device (no BTL server proxy, `logstats` disabled, max 4 concurrent requests, chained shortener blocking).
