@@ -41,6 +41,9 @@ object UrlShortener {
     private const val PREF_KEY_SHARE_SHEET_SIMPLE = "url_shortener_share_sheet_simple"
     private const val PREF_KEY_SHARE_SHEET_AUTO_CLOSE = "url_shortener_share_sheet_auto_close"
     private const val PREF_KEY_ANONYMOUS_TP_STATS = "url_shortener_anonymous_tp_stats"
+    private const val PREF_KEY_TP_HOURLY_TIMESTAMPS = "url_shortener_tp_hourly_timestamps"
+    private const val TP_HOUR_WINDOW_MS = 3_600_000L
+    const val THIRD_PARTY_HOURLY_LIMIT = 200
     private const val PREF_KEY_LAST_ESSENTIALS_INTENT_AT = "last_essentials_intent_at"
     private const val PREF_KEY_LAST_ESSENTIALS_INTENT_IS_TEST = "last_essentials_intent_is_test"
     private const val PREF_KEY_THEME_MODE = "app_theme_mode"
@@ -251,6 +254,27 @@ object UrlShortener {
 
     fun setAnonymousThirdPartyStatsEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit { putBoolean(PREF_KEY_ANONYMOUS_TP_STATS, enabled) }
+    }
+
+    /** Filters epoch-millisecond timestamps to those inside the rolling 1-hour window. */
+    fun pruneHourlyTimestamps(timestamps: List<Long>, nowMs: Long = System.currentTimeMillis()): List<Long> =
+        timestamps.filter { it in (nowMs - TP_HOUR_WINDOW_MS + 1)..nowMs }.sorted()
+
+    fun getThirdPartyHourlyUsage(context: Context, nowMs: Long = System.currentTimeMillis()): Int {
+        val raw = prefs(context).getString(PREF_KEY_TP_HOURLY_TIMESTAMPS, "").orEmpty()
+        val parsed = raw.split(',').mapNotNull { it.trim().toLongOrNull() }
+        val active = pruneHourlyTimestamps(parsed, nowMs)
+        if (active.size != parsed.size) {
+            prefs(context).edit { putString(PREF_KEY_TP_HOURLY_TIMESTAMPS, active.joinToString(",")) }
+        }
+        return active.size
+    }
+
+    private fun recordThirdPartyHourlyUsage(context: Context, nowMs: Long = System.currentTimeMillis()) {
+        val raw = prefs(context).getString(PREF_KEY_TP_HOURLY_TIMESTAMPS, "").orEmpty()
+        val parsed = raw.split(',').mapNotNull { it.trim().toLongOrNull() }
+        val updated = pruneHourlyTimestamps(parsed, nowMs) + nowMs
+        prefs(context).edit { putString(PREF_KEY_TP_HOURLY_TIMESTAMPS, updated.joinToString(",")) }
     }
 
     fun recordEssentialsIntent(
@@ -854,6 +878,7 @@ object UrlShortener {
                 shortUrl = resultUrl,
                 labelOverride = context.getString(R.string.shorten_permanent),
             )
+            recordThirdPartyHourlyUsage(context)
             if (isAnonymousThirdPartyStatsEnabled(context)) {
                 reportThirdPartyCreated(expectedHost)
             }
