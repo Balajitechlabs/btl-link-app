@@ -258,14 +258,14 @@ fun EssentialsConnectionRow(
             modifier = Modifier.size(38.dp),
         ) {
             Icon(
-                painter = painterResource(id = R.drawable.rounded_link_24),
+                painter = painterResource(id = R.drawable.essentials_logo),
                 contentDescription = null,
                 tint = if (status.isInstalled) {
                     MaterialTheme.colorScheme.onPrimaryContainer
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
-                modifier = Modifier.padding(9.dp),
+                modifier = Modifier.padding(8.dp),
             )
         }
 
@@ -721,10 +721,8 @@ fun UpdateBottomSheet(
                                     .background(MaterialTheme.colorScheme.surfaceBright)
                                     .padding(16.dp),
                             ) {
-                                Text(
-                                    text = checkResult.latestNotes,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                MarkdownText(
+                                    markdown = checkResult.latestNotes,
                                 )
                             }
                         }
@@ -770,10 +768,8 @@ fun UpdateBottomSheet(
                                     .background(MaterialTheme.colorScheme.surfaceBright)
                                     .padding(16.dp),
                             ) {
-                                Text(
-                                    text = checkResult.latestNotes,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                MarkdownText(
+                                    markdown = checkResult.latestNotes,
                                 )
                             }
                         }
