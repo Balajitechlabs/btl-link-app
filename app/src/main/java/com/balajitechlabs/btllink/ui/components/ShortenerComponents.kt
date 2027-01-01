@@ -622,11 +622,24 @@ fun ShortLinkHistorySection(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = stringResource(R.string.shorten_saved_links_count, filteredList.size),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Column {
+                    Text(
+                        text = stringResource(R.string.shorten_saved_links_count, filteredList.size),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (thirdPartyCount > 0) {
+                        Text(
+                            text = stringResource(
+                                R.string.shorten_history_domain_breakdown,
+                                historyList.size - thirdPartyCount,
+                                thirdPartyCount,
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                        )
+                    }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (expiredCount > 0) {
                         TextButton(
@@ -730,7 +743,14 @@ fun ShortLinkHistorySection(
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                     )
                                 }
-                                if (isThirdPartyItem) BadgeChip(R.string.shorten_third_party_badge)
+                                if (isThirdPartyItem) {
+                                    val hostLabel = UrlShortener.hostOf(item.shortUrl)
+                                    if (hostLabel != null) {
+                                        BadgeTextChip(hostLabel)
+                                    } else {
+                                        BadgeChip(R.string.shorten_third_party_badge)
+                                    }
+                                }
                                 if (item.isOneTime) BadgeChip(R.string.shorten_once_badge)
                                 if (item.isPasswordProtected) BadgeChip(R.string.shorten_pin_badge)
                             }
@@ -817,12 +837,17 @@ fun ShortLinkHistorySection(
 
 @Composable
 private fun BadgeChip(@StringRes labelRes: Int) {
+    BadgeTextChip(stringResource(labelRes))
+}
+
+@Composable
+private fun BadgeTextChip(label: String) {
     Surface(
         shape = MaterialTheme.shapes.extraSmall,
         color = MaterialTheme.colorScheme.secondaryContainer,
     ) {
         Text(
-            text = stringResource(labelRes),
+            text = label,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
