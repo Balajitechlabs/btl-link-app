@@ -382,6 +382,34 @@ fun ShortLinkHistorySection(
 
     if (pendingDeleteItem != null || pendingClearAll) {
         val isSingle = pendingDeleteItem != null
+        val singleItem = pendingDeleteItem
+        val isSingleThirdParty = singleItem?.let { UrlShortener.isThirdPartyDomain(it.shortUrl) } == true
+        val singleHost = singleItem?.let { UrlShortener.hostOf(it.shortUrl) ?: it.shortUrl }.orEmpty()
+        val activeItems = historyList.filter { !it.isExpired(currentTimeMs) }
+        val hasActiveRemote = activeItems.any { UrlShortener.canDeleteRemotely(it, currentTimeMs) }
+        val hasActiveThirdParty = activeItems.any { UrlShortener.isThirdPartyDomain(it.shortUrl) }
+        val isThirdPartyOnlyClear = !isSingle && !hasActiveRemote && hasActiveThirdParty
+        val isMixedClear = !isSingle && hasActiveRemote && hasActiveThirdParty
+
+        val dialogTitle = when {
+            isSingleThirdParty -> stringResource(R.string.shorten_remove_third_party_title)
+            isSingle -> stringResource(R.string.shorten_delete_confirm_title)
+            isThirdPartyOnlyClear -> stringResource(R.string.shorten_clear_third_party_only_title)
+            else -> stringResource(R.string.shorten_delete_clear_title)
+        }
+        val dialogMessage = when {
+            isSingleThirdParty -> stringResource(R.string.shorten_remove_third_party_message, singleHost)
+            isSingle -> stringResource(R.string.shorten_delete_confirm_message)
+            isThirdPartyOnlyClear -> stringResource(R.string.shorten_clear_third_party_only_message)
+            isMixedClear -> stringResource(R.string.shorten_clear_mixed_message)
+            else -> stringResource(R.string.shorten_delete_clear_message)
+        }
+        val confirmLabelRes = if (isSingleThirdParty || isThirdPartyOnlyClear) {
+            R.string.shorten_remove_expired
+        } else {
+            R.string.action_delete
+        }
+
         AlertDialog(
             onDismissRequest = {
                 if (!isDeleting) {
@@ -389,21 +417,11 @@ fun ShortLinkHistorySection(
                     pendingClearAll = false
                 }
             },
-            title = {
-                Text(
-                    stringResource(
-                        if (isSingle) R.string.shorten_delete_confirm_title else R.string.shorten_delete_clear_title,
-                    ),
-                )
-            },
+            title = { Text(dialogTitle) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        stringResource(
-                            if (isSingle) R.string.shorten_delete_confirm_message else R.string.shorten_delete_clear_message,
-                        ),
-                    )
-                    pendingDeleteItem?.let { item ->
+                    Text(dialogMessage)
+                    singleItem?.let { item ->
                         Text(
                             text = item.shortUrl,
                             style = MaterialTheme.typography.bodySmall.copy(
@@ -422,19 +440,32 @@ fun ShortLinkHistorySection(
                         HapticUtil.performVirtualKeyHaptic(view)
                         isDeleting = true
                         scope.launch {
-                            val ok = if (isSingle) {
-                                UrlShortener.deleteShortLink(context, pendingDeleteItem!!)
-                            } else {
-                                UrlShortener.clearHistoryAndDatabase(context)
+                            val toastText = when {
+                                isSingleThirdParty -> {
+                                    UrlShortener.deleteFromHistory(context, singleItem.id)
+                                    resources.getString(R.string.shorten_removed_third_party_history, singleHost)
+                                }
+                                singleItem != null -> {
+                                    val ok = UrlShortener.deleteShortLink(context, singleItem)
+                                    resources.getString(
+                                        if (ok) R.string.shorten_delete_db_success else R.string.shorten_delete_db_failed,
+                                    )
+                                }
+                                isThirdPartyOnlyClear -> {
+                                    UrlShortener.clearHistoryAndDatabase(context)
+                                    resources.getString(R.string.shorten_clear_mixed_success)
+                                }
+                                else -> {
+                                    val ok = UrlShortener.clearHistoryAndDatabase(context)
+                                    when {
+                                        !ok -> resources.getString(R.string.shorten_delete_db_failed)
+                                        isMixedClear -> resources.getString(R.string.shorten_clear_mixed_success)
+                                        else -> resources.getString(R.string.shorten_delete_db_success)
+                                    }
+                                }
                             }
                             onHistoryChanged()
-                            Toast.makeText(
-                                context,
-                                resources.getString(
-                                    if (ok) R.string.shorten_delete_db_success else R.string.shorten_delete_db_failed,
-                                ),
-                                Toast.LENGTH_SHORT,
-                            ).show()
+                            Toast.makeText(context, toastText, Toast.LENGTH_SHORT).show()
                             isDeleting = false
                             pendingDeleteItem = null
                             pendingClearAll = false
@@ -445,8 +476,12 @@ fun ShortLinkHistorySection(
                         LoadingIndicator(modifier = Modifier.size(16.dp))
                     } else {
                         Text(
-                            text = stringResource(R.string.action_delete),
-                            color = MaterialTheme.colorScheme.error,
+                            text = stringResource(confirmLabelRes),
+                            color = if (isSingleThirdParty || isThirdPartyOnlyClear) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.error
+                            },
                         )
                     }
                 }
@@ -654,6 +689,7 @@ fun ShortLinkHistorySection(
                 RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
                     filteredList.forEach { item ->
                     val isExpired = item.isExpired(currentTimeMs)
+                    val isThirdPartyItem = UrlShortener.isThirdPartyDomain(item.shortUrl)
                     val remainingLabel = item.getRemainingTimeLabel(context, currentTimeMs)
 
                     Column(
@@ -684,6 +720,7 @@ fun ShortLinkHistorySection(
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                     )
                                 }
+                                if (isThirdPartyItem) BadgeChip(R.string.shorten_third_party_badge)
                                 if (item.isOneTime) BadgeChip(R.string.shorten_once_badge)
                                 if (item.isPasswordProtected) BadgeChip(R.string.shorten_pin_badge)
                             }
@@ -711,10 +748,10 @@ fun ShortLinkHistorySection(
                             ) {
                                 Icon(
                                     painter = painterResource(
-                                        id = if (isExpired) R.drawable.rounded_cancel_24 else R.drawable.rounded_delete_24,
+                                        id = if (isExpired || isThirdPartyItem) R.drawable.rounded_cancel_24 else R.drawable.rounded_delete_24,
                                     ),
                                     contentDescription = stringResource(
-                                        if (isExpired) R.string.shorten_remove_expired else R.string.shorten_delete_link,
+                                        if (isExpired || isThirdPartyItem) R.string.shorten_remove_expired else R.string.shorten_delete_link,
                                     ),
                                     modifier = Modifier.size(14.dp),
                                 )
