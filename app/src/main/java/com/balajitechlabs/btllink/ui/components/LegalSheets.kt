@@ -307,13 +307,6 @@ private fun LegalInfoRow(
                 modifier = Modifier.size(22.dp),
             )
         },
-        headlineContent = {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-        },
         supportingContent = {
             Text(
                 text = description,
@@ -333,7 +326,13 @@ private fun LegalInfoRow(
         } else {
             null
         },
-    )
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
 }
 
 @Composable

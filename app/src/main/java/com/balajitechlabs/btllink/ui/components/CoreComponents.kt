@@ -159,12 +159,6 @@ fun IconToggleItem(
                 modifier = Modifier.size(24.dp),
             )
         },
-        headlineContent = {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-            )
-        },
         supportingContent = description?.let {
             {
                 Text(
@@ -198,7 +192,12 @@ fun IconToggleItem(
                 )
             }
         },
-    )
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
