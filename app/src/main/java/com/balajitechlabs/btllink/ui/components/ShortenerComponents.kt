@@ -341,7 +341,7 @@ fun ShortenedResultCard(
                             color = MaterialTheme.colorScheme.primary,
                         )
                         Text(
-                            text = url,
+                            text = UrlShortener.formatDisplayUrl(url),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = FontFamily.Monospace,
@@ -426,7 +426,7 @@ fun ShortLinkHistorySection(
                     Text(dialogMessage)
                     singleItem?.let { item ->
                         Text(
-                            text = item.shortUrl,
+                            text = UrlShortener.formatDisplayUrl(item.shortUrl),
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.SemiBold,
@@ -804,7 +804,7 @@ fun ShortLinkHistorySection(
                             )
                         } else {
                             Text(
-                                text = item.shortUrl,
+                                text = UrlShortener.formatDisplayUrl(item.shortUrl),
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = FontFamily.Monospace,

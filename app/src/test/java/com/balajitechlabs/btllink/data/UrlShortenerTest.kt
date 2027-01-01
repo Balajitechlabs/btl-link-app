@@ -166,6 +166,14 @@ class UrlShortenerTest {
     }
 
     @Test
+    fun formatDisplayUrlStripsHttpAndHttpsSchemes() {
+        assertEquals("btl.dpdns.org/abc", UrlShortener.formatDisplayUrl("https://btl.dpdns.org/abc"))
+        assertEquals("is.gd/xyz12", UrlShortener.formatDisplayUrl("https://is.gd/xyz12"))
+        assertEquals("example.com/a", UrlShortener.formatDisplayUrl("http://example.com/a"))
+        assertEquals("s-url.devs.dev/hi", UrlShortener.formatDisplayUrl("  https://s-url.devs.dev/hi  "))
+    }
+
+    @Test
     fun thirdPartyAliasFollowsIsGdRules() {
         assertTrue(UrlShortener.isValidThirdPartyAlias("my_link_1"))
         assertFalse(UrlShortener.isValidThirdPartyAlias("abcd")) // too short (<5)

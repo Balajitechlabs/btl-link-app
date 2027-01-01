@@ -548,6 +548,10 @@ object UrlShortener {
 
     fun isThirdPartyDomain(domain: String): Boolean = hostOf(domain) in THIRD_PARTY_HOSTS
 
+    /** Strips `http://` or `https://` for cleaner UI display while keeping full URLs for actions. */
+    fun formatDisplayUrl(rawUrl: String): String =
+        rawUrl.trim().removePrefix("https://").removePrefix("http://")
+
     /**
      * Returns true only when the link belongs to a first-party BTL domain, still has a delete
      * token, has a non-empty slug, and has not already expired.
