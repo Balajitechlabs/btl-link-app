@@ -363,9 +363,14 @@ private fun StandaloneShareSheet(
                 isPasscodeExpanded = false
                 historyList = UrlShortener.getHistory(context)
                 if (shouldCopy) {
+                    val toastRes = if (UrlShortener.isThirdPartyDomain(result)) {
+                        R.string.shorten_permanent_copied_toast
+                    } else {
+                        R.string.action_copy_clipboard
+                    }
                     Toast.makeText(
                         context,
-                        resources.getString(R.string.action_copy_clipboard),
+                        resources.getString(toastRes),
                         Toast.LENGTH_SHORT,
                     ).show()
                     if (autoCloseAfterCopy) {
@@ -626,9 +631,26 @@ private fun StandaloneShareSheet(
                                                 style = MaterialTheme.typography.titleSmall,
                                                 color = MaterialTheme.colorScheme.primary,
                                             )
+                                            val tpUsedThisHour = remember(historyList, currentTimeMs / 60_000L) {
+                                                UrlShortener.getThirdPartyHourlyUsage(context, currentTimeMs)
+                                            }
                                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                Surface(
+                                                    shape = MaterialTheme.shapes.extraSmall,
+                                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                                ) {
+                                                    Text(
+                                                        text = stringResource(
+                                                            R.string.shorten_tp_hourly_usage,
+                                                            tpUsedThisHour,
+                                                            UrlShortener.THIRD_PARTY_HOURLY_LIMIT,
+                                                        ),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                    )
+                                                }
                                                 listOf(
-                                                    R.string.shorten_tp_chip_rate,
                                                     R.string.shorten_tp_chip_alias,
                                                     R.string.shorten_tp_chip_no_pin,
                                                     R.string.shorten_tp_chip_no_delete,

@@ -20,6 +20,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -316,9 +317,14 @@ fun ShortenerStudioScreen(
                 isPasscodeExpanded = false
                 historyList = UrlShortener.getHistory(context)
                 if (UrlShortener.isAutoCopyEnabled(context)) {
+                    val toastRes = if (UrlShortener.isThirdPartyDomain(result)) {
+                        R.string.shorten_permanent_copied_toast
+                    } else {
+                        R.string.action_copy_clipboard
+                    }
                     Toast.makeText(
                         context,
-                        resources.getString(R.string.action_copy_clipboard),
+                        resources.getString(toastRes),
                         Toast.LENGTH_SHORT,
                     ).show()
                 }
@@ -775,9 +781,29 @@ fun ShortenerStudioScreen(
                                                 style = MaterialTheme.typography.titleSmall,
                                                 color = MaterialTheme.colorScheme.primary,
                                             )
-                                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            val tpUsedThisHour = remember(historyList, currentTimeMs / 60_000L) {
+                                                UrlShortener.getThirdPartyHourlyUsage(context, currentTimeMs)
+                                            }
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                            ) {
+                                                Surface(
+                                                    shape = MaterialTheme.shapes.extraSmall,
+                                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                                ) {
+                                                    Text(
+                                                        text = stringResource(
+                                                            R.string.shorten_tp_hourly_usage,
+                                                            tpUsedThisHour,
+                                                            UrlShortener.THIRD_PARTY_HOURLY_LIMIT,
+                                                        ),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                    )
+                                                }
                                                 listOf(
-                                                    R.string.shorten_tp_chip_rate,
                                                     R.string.shorten_tp_chip_alias,
                                                     R.string.shorten_tp_chip_no_pin,
                                                     R.string.shorten_tp_chip_no_delete,
