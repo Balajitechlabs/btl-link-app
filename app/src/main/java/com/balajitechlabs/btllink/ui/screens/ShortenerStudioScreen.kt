@@ -92,7 +92,6 @@ import com.balajitechlabs.btllink.ui.components.AboutMeSheet
 import com.balajitechlabs.btllink.ui.components.AboutSection
 import com.balajitechlabs.btllink.ui.components.AppUpdateSection
 import com.balajitechlabs.btllink.ui.components.DeveloperOptionsSheet
-import com.balajitechlabs.btllink.ui.components.DomainPickerList
 import com.balajitechlabs.btllink.ui.components.DomainPickerSheet
 import com.balajitechlabs.btllink.ui.components.EssentialsConnectionRow
 import com.balajitechlabs.btllink.ui.components.ExpandableOptionalSection
@@ -103,7 +102,6 @@ import com.balajitechlabs.btllink.ui.components.HeroDotWaveBackdrop
 import com.balajitechlabs.btllink.ui.components.IconToggleItem
 import com.balajitechlabs.btllink.ui.components.PermissionManagerSection
 import com.balajitechlabs.btllink.ui.components.PrivacyPolicySheet
-import com.balajitechlabs.btllink.ui.components.ThirdPartyNoticeRow
 import com.balajitechlabs.btllink.ui.components.ThirdPartyNoticeSheet
 import com.balajitechlabs.btllink.ui.components.QrCodeSheet
 import com.balajitechlabs.btllink.ui.components.RoundedCardContainer
@@ -1065,28 +1063,11 @@ fun ShortenerStudioScreen(
                     )
 
                     SettingsSectionHeader(
-                        iconRes = R.drawable.rounded_link_24,
-                        title = stringResource(R.string.shorten_settings_domain_title),
-                    )
-
-                    DomainPickerList(
-                        selectedDomain = selectedDomain,
-                        onDomainSelected = { domain ->
-                            selectedDomain = domain
-                            UrlShortener.setCustomDomain(context, domain)
-                            if (UrlShortener.isThirdPartyDomain(domain)) {
-                                passcodeInput = ""
-                                isPasscodeExpanded = false
-                            } else {
-                                isThirdPartyDetailsExpanded = false
-                            }
-                        },
+                        iconRes = R.drawable.rounded_settings_24,
+                        title = stringResource(R.string.shorten_settings_section_general),
                     )
 
                     RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
-                        ThirdPartyNoticeRow(
-                            onClick = { showThirdPartyNoticeSheet = true },
-                        )
                         IconToggleItem(
                             iconRes = R.drawable.rounded_shield_24,
                             title = stringResource(R.string.shorten_settings_anonymous_stats_title),
@@ -1097,14 +1078,6 @@ fun ShortenerStudioScreen(
                                 UrlShortener.setAnonymousThirdPartyStatsEnabled(context, it)
                             },
                         )
-                    }
-
-                    SettingsSectionHeader(
-                        iconRes = R.drawable.rounded_settings_24,
-                        title = stringResource(R.string.shorten_settings_section_general),
-                    )
-
-                    RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
 
                         Column(
                             modifier = Modifier
