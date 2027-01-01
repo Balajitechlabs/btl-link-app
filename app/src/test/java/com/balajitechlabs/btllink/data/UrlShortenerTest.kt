@@ -120,6 +120,35 @@ class UrlShortenerTest {
     }
 
     @Test
+    fun canDeleteRemotelyExcludesThirdPartyExpiredAndTokenlessLinks() {
+        val now = 1_000_000L
+        val activeBtl = UrlShortener.ShortLinkHistoryItem(
+            originalUrl = "https://example.com",
+            shortUrl = "https://btl.dpdns.org/abc",
+            slug = "abc",
+            deleteToken = "tok-1",
+            expirationKey = "24h",
+            createdAt = now,
+            expiresAt = now + 86_400_000L,
+        )
+        val thirdParty = activeBtl.copy(
+            shortUrl = "https://is.gd/abcde",
+            slug = "abcde",
+            expirationKey = "permanent",
+            expiresAt = 0L,
+        )
+        val vgd = thirdParty.copy(shortUrl = "https://v.gd/abcde")
+        val expiredBtl = activeBtl.copy(expiresAt = now - 1_000L)
+        val noTokenBtl = activeBtl.copy(deleteToken = "")
+
+        assertTrue(UrlShortener.canDeleteRemotely(activeBtl, now))
+        assertFalse(UrlShortener.canDeleteRemotely(thirdParty, now))
+        assertFalse(UrlShortener.canDeleteRemotely(vgd, now))
+        assertFalse(UrlShortener.canDeleteRemotely(expiredBtl, now))
+        assertFalse(UrlShortener.canDeleteRemotely(noTokenBtl, now))
+    }
+
+    @Test
     fun thirdPartyAliasFollowsIsGdRules() {
         assertTrue(UrlShortener.isValidThirdPartyAlias("my_link_1"))
         assertFalse(UrlShortener.isValidThirdPartyAlias("abcd")) // too short (<5)
