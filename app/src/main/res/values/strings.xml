@@ -268,6 +268,8 @@
     <string name="shorten_tp_hourly_usage">%1$d/%2$d this hr</string>
     <string name="shorten_history_domain_breakdown">BTL: %1$d • 3rd party: %2$d</string>
     <string name="shorten_permanent_copied_toast">Permanent link copied (cannot be deleted remotely)</string>
+    <string name="update_notification_channel">App Updates</string>
+    <string name="update_notification_body">Tap to view release notes and install the latest version</string>
 
     <string name="shorten_remove_third_party_title">Remove from history?</string>
     <string name="shorten_remove_third_party_message">%1$s does not allow deleting links remotely. This only removes it from your local history — the short link will stay active.</string>

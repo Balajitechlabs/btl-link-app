@@ -1,11 +1,22 @@
 package com.balajitechlabs.btllink.util
 
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.provider.Settings
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.balajitechlabs.btllink.BuildConfig
+import com.balajitechlabs.btllink.MainActivity
+import com.balajitechlabs.btllink.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -21,6 +32,55 @@ object AppUpdater {
     const val RELEASES_URL = "$GITHUB_REPO_URL/releases"
     private const val LATEST_RELEASE_API = "https://api.github.com/repos/$GITHUB_OWNER/$GITHUB_REPO/releases/latest"
     const val BACKEND_URL = "https://btl.dpdns.org"
+    private const val UPDATE_PREFS = "btl_link_prefs"
+    private const val KEY_LAST_NOTIFIED_VERSION = "last_notified_update_version"
+    private const val UPDATE_CHANNEL_ID = "btl_link_updates"
+    private const val UPDATE_NOTIFICATION_ID = 830831
+
+    /**
+     * Posts an update notification once per newly detected version when notification permission
+     * is granted. Tapping the notification opens BTL-link directly on the Settings tab.
+     */
+    fun showUpdateNotification(context: Context, info: UpdateInfo, force: Boolean = false) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        val prefs = context.getSharedPreferences(UPDATE_PREFS, Context.MODE_PRIVATE)
+        if (!force && prefs.getString(KEY_LAST_NOTIFIED_VERSION, null) == info.versionName) {
+            return
+        }
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val channel = NotificationChannel(
+            UPDATE_CHANNEL_ID,
+            context.getString(R.string.update_notification_channel),
+            NotificationManager.IMPORTANCE_DEFAULT,
+        )
+        manager.createNotificationChannel(channel)
+
+        val openIntent = Intent(context, MainActivity::class.java).apply {
+            putExtra(MainActivity.EXTRA_INITIAL_TAB, 2)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            UPDATE_NOTIFICATION_ID,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(context, UPDATE_CHANNEL_ID)
+            .setSmallIcon(R.drawable.btl_link_logo)
+            .setContentTitle(context.getString(R.string.update_available_title, info.versionName))
+            .setContentText(context.getString(R.string.update_notification_body))
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .build()
+
+        manager.notify(UPDATE_NOTIFICATION_ID, notification)
+        prefs.edit { putString(KEY_LAST_NOTIFIED_VERSION, info.versionName) }
+    }
 
     data class UpdateInfo(
         val versionName: String,

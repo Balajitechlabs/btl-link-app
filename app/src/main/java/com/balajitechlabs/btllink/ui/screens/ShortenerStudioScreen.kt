@@ -367,6 +367,7 @@ fun ShortenerStudioScreen(
         when (val check = AppUpdater.checkForUpdates()) {
             is AppUpdater.CheckResult.UpdateAvailable -> {
                 availableUpdateBanner = check.info
+                AppUpdater.showUpdateNotification(context, check.info)
             }
             else -> Unit
         }
