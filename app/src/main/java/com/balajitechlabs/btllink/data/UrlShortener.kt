@@ -40,6 +40,7 @@ object UrlShortener {
     private const val PREF_KEY_SHARE_SHEET_HISTORY = "url_shortener_share_sheet_history"
     private const val PREF_KEY_SHARE_SHEET_SIMPLE = "url_shortener_share_sheet_simple"
     private const val PREF_KEY_SHARE_SHEET_AUTO_CLOSE = "url_shortener_share_sheet_auto_close"
+    private const val PREF_KEY_ANONYMOUS_TP_STATS = "url_shortener_anonymous_tp_stats"
     private const val PREF_KEY_LAST_ESSENTIALS_INTENT_AT = "last_essentials_intent_at"
     private const val PREF_KEY_LAST_ESSENTIALS_INTENT_IS_TEST = "last_essentials_intent_is_test"
     private const val PREF_KEY_THEME_MODE = "app_theme_mode"
@@ -243,6 +244,13 @@ object UrlShortener {
 
     fun setShareSheetAutoCloseEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit { putBoolean(PREF_KEY_SHARE_SHEET_AUTO_CLOSE, enabled) }
+    }
+
+    fun isAnonymousThirdPartyStatsEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(PREF_KEY_ANONYMOUS_TP_STATS, true)
+
+    fun setAnonymousThirdPartyStatsEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit { putBoolean(PREF_KEY_ANONYMOUS_TP_STATS, enabled) }
     }
 
     fun recordEssentialsIntent(
@@ -846,8 +854,37 @@ object UrlShortener {
                 shortUrl = resultUrl,
                 labelOverride = context.getString(R.string.shorten_permanent),
             )
+            if (isAnonymousThirdPartyStatsEnabled(context)) {
+                reportThirdPartyCreated(expectedHost)
+            }
         }
         return resultUrl
+    }
+
+    /**
+     * Sends a lightweight, anonymous counter ping (`{ "provider": "is.gd" | "v.gd" }`) to BTL-link
+     * totals without sending the original URL, short URL, alias, or any user identifier.
+     */
+    private fun reportThirdPartyCreated(provider: String) {
+        if (provider !in THIRD_PARTY_HOSTS) return
+        try {
+            val payload = JSONObject().put("provider", provider).toString()
+            val conn = (URL("$DEFAULT_DOMAIN/api/stats/third-party").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                connectTimeout = 4_000
+                readTimeout = 4_000
+                setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("X-Client-App", "BTL-link")
+                setRequestProperty("Connection", "close")
+            }
+            OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(payload) }
+            conn.responseCode
+            conn.disconnect()
+        } catch (_: Exception) {
+            // Never fail or block shortening if the anonymous counter ping cannot reach the server.
+        }
     }
 
     fun serializeHistoryToJson(items: List<ShortLinkHistoryItem>): String {

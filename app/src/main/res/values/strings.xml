@@ -257,6 +257,14 @@
     <string name="tp_policy_vgd_terms">v.gd Terms &amp; Conditions</string>
     <string name="tp_policy_vgd_privacy">v.gd Privacy Policy</string>
     <string name="shorten_toggle_details">Toggle details</string>
+    <string name="shorten_settings_anonymous_stats_title">Anonymous third-party count</string>
+    <string name="shorten_settings_anonymous_stats_desc">Send only the provider name (is.gd / v.gd) to BTL totals — never URLs or aliases</string>
+    <string name="shorten_settings_default_expiry_btl_only">Applies to BTL domains only (third-party links are permanent)</string>
+    <string name="shorten_filter_third_party">3rd party</string>
+    <string name="shorten_stats_total">Total</string>
+    <string name="shorten_stats_active">Active</string>
+    <string name="shorten_stats_expired">Expired</string>
+    <string name="settings_domain_connected">%1$s • Active</string>
 
     <string name="shorten_remove_third_party_title">Remove from history?</string>
     <string name="shorten_remove_third_party_message">%1$s does not allow deleting links remotely. This only removes it from your local history — the short link will stay active.</string>
@@ -276,7 +284,7 @@
     <string name="privacy_first_party_title">First-party domains (BTL)</string>
     <string name="privacy_first_party_desc">Links on btl.dpdns.org and s-url.devs.dev support auto-expiry, passcode lock, and remote deletion. Non-passcode links are encrypted at rest.</string>
     <string name="privacy_third_party_title">Third-party domains (is.gd / v.gd)</string>
-    <string name="privacy_third_party_desc">Sent directly from your device (never proxied through BTL servers) with stats logging disabled. Tap to view their rules &amp; privacy policies.</string>
+    <string name="privacy_third_party_desc">Links are created directly from your device (never proxied through BTL servers) with stats logging disabled. If enabled in Settings, only an anonymous provider count (no URLs) is sent to BTL totals. Tap for rules &amp; policies.</string>
     <string name="privacy_open_source_title">Open source (MIT)</string>
     <string name="privacy_open_source_desc">Inspect the full source code on github.com/balajitechlabs/btl-link-app</string>
 
