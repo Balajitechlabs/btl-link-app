@@ -610,10 +610,8 @@ fun UpdateBottomSheet(
                                     .background(MaterialTheme.colorScheme.surfaceBright)
                                     .padding(16.dp),
                             ) {
-                                Text(
-                                    text = info.releaseNotes,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                MarkdownText(
+                                    markdown = info.releaseNotes,
                                 )
                             }
                         }
