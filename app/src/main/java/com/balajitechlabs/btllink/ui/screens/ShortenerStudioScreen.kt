@@ -250,6 +250,7 @@ fun ShortenerStudioScreen(
     var shareSheetHistory by remember { mutableStateOf(UrlShortener.isShowHistoryInShareSheetEnabled(context)) }
     var shareSheetSimple by remember { mutableStateOf(UrlShortener.isShareSheetSimpleModeEnabled(context)) }
     var shareSheetAutoClose by remember { mutableStateOf(UrlShortener.isShareSheetAutoCloseEnabled(context)) }
+    var anonymousStatsSetting by remember { mutableStateOf(UrlShortener.isAnonymousThirdPartyStatsEnabled(context)) }
     var themeMode by remember { mutableStateOf(UrlShortener.getThemeMode(context)) }
     var monochromeEnabled by remember { mutableStateOf(UrlShortener.isMonochromeEnabled(context)) }
     var dynamicColorEnabled by remember { mutableStateOf(UrlShortener.isDynamicColorEnabled(context)) }
@@ -266,6 +267,7 @@ fun ShortenerStudioScreen(
         shareSheetHistory = UrlShortener.isShowHistoryInShareSheetEnabled(context)
         shareSheetSimple = UrlShortener.isShareSheetSimpleModeEnabled(context)
         shareSheetAutoClose = UrlShortener.isShareSheetAutoCloseEnabled(context)
+        anonymousStatsSetting = UrlShortener.isAnonymousThirdPartyStatsEnabled(context)
         themeMode = UrlShortener.getThemeMode(context)
         monochromeEnabled = UrlShortener.isMonochromeEnabled(context)
         dynamicColorEnabled = UrlShortener.isDynamicColorEnabled(context)
@@ -990,9 +992,9 @@ fun ShortenerStudioScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         val stats = listOf(
-                            Triple("Total", historyList.size.toString(), MaterialTheme.colorScheme.primary),
-                            Triple("Active", activeCount.toString(), MaterialTheme.colorScheme.tertiary),
-                            Triple("Expired", expiredCount.toString(), MaterialTheme.colorScheme.error),
+                            Triple(stringResource(R.string.shorten_stats_total), historyList.size.toString(), MaterialTheme.colorScheme.primary),
+                            Triple(stringResource(R.string.shorten_stats_active), activeCount.toString(), MaterialTheme.colorScheme.tertiary),
+                            Triple(stringResource(R.string.shorten_stats_expired), expiredCount.toString(), MaterialTheme.colorScheme.error),
                         )
                         stats.forEach { (label, value, color) ->
                             Surface(
@@ -1059,6 +1061,16 @@ fun ShortenerStudioScreen(
                         ThirdPartyNoticeRow(
                             onClick = { showThirdPartyNoticeSheet = true },
                         )
+                        IconToggleItem(
+                            iconRes = R.drawable.rounded_shield_24,
+                            title = stringResource(R.string.shorten_settings_anonymous_stats_title),
+                            description = stringResource(R.string.shorten_settings_anonymous_stats_desc),
+                            isChecked = anonymousStatsSetting,
+                            onCheckedChange = {
+                                anonymousStatsSetting = it
+                                UrlShortener.setAnonymousThirdPartyStatsEnabled(context, it)
+                            },
+                        )
                     }
 
                     SettingsSectionHeader(
@@ -1082,7 +1094,13 @@ fun ShortenerStudioScreen(
                                 color = MaterialTheme.colorScheme.primary,
                             )
                             Text(
-                                text = stringResource(R.string.shorten_settings_default_expiry_desc),
+                                text = stringResource(
+                                    if (isThirdParty) {
+                                        R.string.shorten_settings_default_expiry_btl_only
+                                    } else {
+                                        R.string.shorten_settings_default_expiry_desc
+                                    },
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

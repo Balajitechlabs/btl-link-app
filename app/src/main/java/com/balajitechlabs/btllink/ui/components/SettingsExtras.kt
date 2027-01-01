@@ -130,6 +130,7 @@ fun AppHeroSettingsCard(
     hasUpdate: Boolean,
     onUpdateClick: () -> Unit,
 ) {
+    val context = LocalContext.current
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceBright,
@@ -176,8 +177,16 @@ fun AppHeroSettingsCard(
                         color = if (hasUpdate) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
                         modifier = Modifier.size(7.dp),
                     ) {}
+                    val activeHost = remember {
+                        val d = UrlShortener.getCustomDomain(context)
+                        UrlShortener.hostOf(d) ?: d
+                    }
                     Text(
-                        text = if (hasUpdate) "Update ready to install" else "btl.dpdns.org • Connected",
+                        text = if (hasUpdate) {
+                            "Update ready to install"
+                        } else {
+                            stringResource(R.string.settings_domain_connected, activeHost)
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = if (hasUpdate) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = if (hasUpdate) FontWeight.SemiBold else FontWeight.Normal,
