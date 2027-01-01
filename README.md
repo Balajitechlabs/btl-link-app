@@ -26,9 +26,20 @@
 
 ## How it works
 
-Paste any long URL, pick a lifetime (`Once`, `24h`, `48h`, or `7d`), optionally set a custom alias or passcode, and share the short link or local QR code. Every link cleans itself up automatically when it expires, and history stays searchable with live countdowns and one-tap cleanup.
+Paste any long URL, pick a domain (`btl.dpdns.org`, `s-url.devs.dev`, or optional third-party `is.gd` / `v.gd`), and share the short link or local QR code.
 
-You can also trigger the quick sheet straight from the Android Share menu, selected text (`PROCESS_TEXT`), the Quick Settings tile, or [Essentials](https://github.com/sameerasw/essentials) via the `com.sameerasw.essentials.action.SHORTEN_LINK` intent — no SDK required.
+- **First-party BTL domains (`btl.dpdns.org`, `s-url.devs.dev`)**: auto-expiring timers (`Once`, `24h`, `48h`, `7d`), optional custom alias, optional passcode/PIN lock, tracking-parameter stripping, live countdowns, and remote database deletion.
+- **Third-party domains (`is.gd`, `v.gd`)**: sent directly from your device (no BTL server proxy, `logstats` disabled) with permanent links, optional custom alias (`5–30` chars: letters, numbers, underscores), and tracking-parameter stripping. Expiration timers, PIN lock, and remote delete are not supported by these services — see [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
+
+You can also trigger the quick sheet straight from the Android Share menu, selected text (`PROCESS_TEXT`), the Quick Settings tile, or [Essentials](https://github.com/sameerasw/essentials) via the `com.sameerasw.essentials.action.SHORTEN_LINK` intent.
+
+<br />
+
+## Documentation & Policies
+
+- [Privacy Policy](./PRIVACY.md) — zero trackers, local history, first-party vs third-party handling
+- [Third-Party Notices](./THIRD_PARTY_NOTICES.md) — `is.gd` / `v.gd` rules, rate limits, permanent link behavior, and dependencies
+- [License](./LICENSE) — MIT License
 
 <br />
 
