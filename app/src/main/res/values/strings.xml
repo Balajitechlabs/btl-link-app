@@ -231,9 +231,31 @@
 
     <string name="domain_badge_btl">BTL</string>
     <string name="shorten_third_party_badge">3rd party</string>
+    <string name="domain_label">Domain</string>
+    <string name="domain_group_first_party">First-party • BTL</string>
+    <string name="domain_group_third_party">Third-party • External</string>
     <string name="domain_subtitle_first_party">Auto-expiry • PIN lock • Remote delete</string>
     <string name="domain_subtitle_third_party">Permanent • 200/hr • No PIN or delete</string>
     <string name="domain_change_action">Change</string>
+
+    <string name="shorten_tp_chip_rate">200/hr</string>
+    <string name="shorten_tp_chip_alias">Alias OK</string>
+    <string name="shorten_tp_chip_no_pin">No PIN</string>
+    <string name="shorten_tp_chip_no_delete">No delete</string>
+
+    <string name="privacy_chip_trackers">Zero trackers</string>
+    <string name="privacy_chip_accounts">No accounts</string>
+    <string name="privacy_chip_history">Local history</string>
+    <string name="privacy_chip_foss">FOSS</string>
+    <string name="tp_chip_rate_ip">200/hr per IP</string>
+    <string name="tp_chip_concurrent">Max 5 concurrent</string>
+    <string name="tp_chip_permanent">Permanent</string>
+    <string name="tp_chip_no_pin">No PIN</string>
+
+    <string name="tp_policy_isgd_terms">is.gd Terms &amp; Conditions</string>
+    <string name="tp_policy_isgd_privacy">is.gd Privacy Policy</string>
+    <string name="tp_policy_vgd_terms">v.gd Terms &amp; Conditions</string>
+    <string name="tp_policy_vgd_privacy">v.gd Privacy Policy</string>
 
     <string name="shorten_remove_third_party_title">Remove from history?</string>
     <string name="shorten_remove_third_party_message">%1$s does not allow deleting links remotely. This only removes it from your local history — the short link will stay active.</string>
