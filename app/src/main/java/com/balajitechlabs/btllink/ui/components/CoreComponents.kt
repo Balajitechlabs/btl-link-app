@@ -86,7 +86,7 @@ fun RoundedCardContainer(
 @Composable
 fun <T> SegmentedPicker(
     items: List<T>,
-    selectedItem: T,
+    selectedItem: T?,
     onItemSelected: (T) -> Unit,
     labelProvider: (T) -> String,
     modifier: Modifier = Modifier,
