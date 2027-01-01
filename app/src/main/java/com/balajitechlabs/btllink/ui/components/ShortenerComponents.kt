@@ -166,8 +166,8 @@ fun ShortenPrimaryButton(
             onClick()
         },
         enabled = !isLoading,
-        modifier = modifier.fillMaxWidth().height(52.dp),
-        shape = RoundedCornerShape(16.dp),
+        modifier = modifier.fillMaxWidth().height(54.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = IconButtonDefaults.filledIconButtonColors(
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
