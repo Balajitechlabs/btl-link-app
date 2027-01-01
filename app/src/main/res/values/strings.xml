@@ -228,4 +228,47 @@
     <string name="shorten_error_third_party_alias">is.gd / v.gd custom aliases must be 5–30 characters using letters, numbers, or underscores.</string>
     <string name="shorten_error_third_party_rate_limit">Hourly limit reached for this third-party service (200/hr per IP). Please wait before trying again.</string>
     <string name="shorten_error_third_party_unsupported">Passcode lock isn\'t supported on is.gd / v.gd (permanent links only).</string>
+
+    <string name="domain_badge_btl">BTL</string>
+    <string name="shorten_third_party_badge">3rd party</string>
+    <string name="domain_subtitle_first_party">Auto-expiry • PIN lock • Remote delete</string>
+    <string name="domain_subtitle_third_party">Permanent • 200/hr • No PIN or delete</string>
+    <string name="domain_change_action">Change</string>
+
+    <string name="shorten_remove_third_party_title">Remove from history?</string>
+    <string name="shorten_remove_third_party_message">%1$s does not allow deleting links remotely. This only removes it from your local history — the short link will stay active.</string>
+    <string name="shorten_removed_third_party_history">Removed from local history only (%1$s links stay active)</string>
+    <string name="shorten_clear_third_party_only_title">Clear local history?</string>
+    <string name="shorten_clear_third_party_only_message">These third-party links (is.gd / v.gd) cannot be deleted remotely. Clearing only removes them from this device.</string>
+    <string name="shorten_clear_mixed_message">Active BTL links will be deleted from the database. Third-party links (is.gd / v.gd) will only be removed from local history and will stay active.</string>
+    <string name="shorten_clear_mixed_success">History cleared (third-party links remain active online)</string>
+
+    <string name="privacy_policy_title">Privacy Policy</string>
+    <string name="privacy_policy_subtitle">How BTL-link handles your links &amp; data</string>
+    <string name="privacy_policy_row_desc">Zero trackers, local history, and direct third-party rules</string>
+    <string name="privacy_zero_trackers_title">Zero trackers or accounts</string>
+    <string name="privacy_zero_trackers_desc">No analytics, no ads, no fingerprinting, and no account required to shorten links.</string>
+    <string name="privacy_local_history_title">Local device history</string>
+    <string name="privacy_local_history_desc">Up to 200 recent links and delete tokens are stored only in app storage on your device.</string>
+    <string name="privacy_first_party_title">First-party domains (BTL)</string>
+    <string name="privacy_first_party_desc">Links on btl.dpdns.org and s-url.devs.dev support auto-expiry, passcode lock, and remote deletion. Non-passcode links are encrypted at rest.</string>
+    <string name="privacy_third_party_title">Third-party domains (is.gd / v.gd)</string>
+    <string name="privacy_third_party_desc">Sent directly from your device (never proxied through BTL servers) with stats logging disabled. Tap to view their rules &amp; privacy policies.</string>
+    <string name="privacy_open_source_title">Open source (MIT)</string>
+    <string name="privacy_open_source_desc">Inspect the full source code on github.com/balajitechlabs/btl-link-app</string>
+
+    <string name="third_party_notice_button">Third-party rules &amp; notice</string>
+    <string name="third_party_notice_row_desc">is.gd / v.gd limits, permanent link rules, and terms</string>
+    <string name="third_party_notice_title">Third-Party Notice</string>
+    <string name="third_party_notice_subtitle">Rules for is.gd &amp; v.gd (not affiliated with BTL-link)</string>
+    <string name="tp_rule_limits_title">Rate &amp; connection limits</string>
+    <string name="tp_rule_limits_desc">200 links per hour per IP (combined pool) and max 5 concurrent connections. BTL-link caps requests at 4 concurrent and never auto-retries limit errors.</string>
+    <string name="tp_rule_permanent_title">Permanent links only</string>
+    <string name="tp_rule_permanent_desc">is.gd and v.gd links cannot be deleted, edited, or auto-expired after creation to prevent abuse. Removing them in History only clears your device.</string>
+    <string name="tp_rule_features_title">Supported vs unsupported options</string>
+    <string name="tp_rule_features_desc">Supported: custom alias (5–30 chars: letters, numbers, underscores) and client-side tracking removal. Not supported: expiration timer, PIN/passcode lock, remote delete, or shortening other shorteners.</string>
+    <string name="tp_rule_privacy_title">Not private &amp; no warranty</string>
+    <string name="tp_rule_privacy_desc">Third-party short links are public and can be guessed — never shorten sensitive or private URLs. Provided as-is with no warranty.</string>
+    <string name="tp_links_header">Official policies</string>
+    <string name="shorten_alias_third_party_note">5–30 chars (letters, numbers, underscores)</string>
 </resources>
