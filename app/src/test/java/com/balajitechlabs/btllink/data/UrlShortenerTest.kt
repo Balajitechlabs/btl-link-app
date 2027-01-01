@@ -89,4 +89,41 @@ class UrlShortenerTest {
         assertTrue(parsed[0].isPasswordProtected)
         assertTrue(parsed[0].isServerExpired)
     }
+
+    @Test
+    fun supportedDomainsIncludeFirstPartyAndIsGdFamily() {
+        assertTrue(UrlShortener.DEFAULT_DOMAIN in UrlShortener.SUPPORTED_DOMAINS)
+        assertTrue(UrlShortener.ISGD_DOMAIN in UrlShortener.SUPPORTED_DOMAINS)
+        assertTrue(UrlShortener.VGD_DOMAIN in UrlShortener.SUPPORTED_DOMAINS)
+    }
+
+    @Test
+    fun thirdPartyDomainCheckMatchesOnlyExactHosts() {
+        assertTrue(UrlShortener.isThirdPartyDomain("https://is.gd"))
+        assertTrue(UrlShortener.isThirdPartyDomain("https://V.GD/"))
+        assertTrue(UrlShortener.isThirdPartyDomain("https://is.gd/abcde"))
+        assertFalse(UrlShortener.isThirdPartyDomain("https://btl.dpdns.org"))
+        assertFalse(UrlShortener.isThirdPartyDomain("https://s-url.devs.dev"))
+        assertFalse(UrlShortener.isThirdPartyDomain("https://evil-is.gd"))
+        assertFalse(UrlShortener.isThirdPartyDomain("https://is.gd.evil.com"))
+    }
+
+    @Test
+    fun blockedShortenerTargetsPreventChaining() {
+        assertTrue(UrlShortener.isBlockedShortenerTarget("https://is.gd/abc12"))
+        assertTrue(UrlShortener.isBlockedShortenerTarget("https://v.gd/abc12"))
+        assertTrue(UrlShortener.isBlockedShortenerTarget("https://btl.dpdns.org/abc"))
+        assertTrue(UrlShortener.isBlockedShortenerTarget("https://sub.bit.ly/abc"))
+        assertTrue(UrlShortener.isBlockedShortenerTarget("https://tinyurl.com/test"))
+        assertFalse(UrlShortener.isBlockedShortenerTarget("https://example.com/path"))
+        assertFalse(UrlShortener.isBlockedShortenerTarget("https://github.com/balajitechlabs"))
+    }
+
+    @Test
+    fun thirdPartyAliasFollowsIsGdRules() {
+        assertTrue(UrlShortener.isValidThirdPartyAlias("my_link_1"))
+        assertFalse(UrlShortener.isValidThirdPartyAlias("abcd")) // too short (<5)
+        assertFalse(UrlShortener.isValidThirdPartyAlias("my-link")) // hyphen disallowed
+        assertFalse(UrlShortener.isValidThirdPartyAlias("a".repeat(31))) // too long (>30)
+    }
 }
