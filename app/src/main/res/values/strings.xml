@@ -223,4 +223,9 @@
     <string name="perm_battery_desc">Prevents Vivo/OEMs from killing the Island service in the background</string>
     <string name="shorten_settings_domain_title">Short link domain</string>
     <string name="shorten_settings_domain_desc">Choose which domain new links use</string>
+    <string name="shorten_third_party_notice">Third-party permanent link (200/hr per IP, max 5 concurrent). No auto-expiry, PIN lock, or remote delete. Shortening other short links is blocked.</string>
+    <string name="shorten_error_chained_url">Cannot shorten another URL shortener link (not allowed by is.gd / v.gd rules).</string>
+    <string name="shorten_error_third_party_alias">is.gd / v.gd custom aliases must be 5–30 characters using letters, numbers, or underscores.</string>
+    <string name="shorten_error_third_party_rate_limit">Hourly limit reached for this third-party service (200/hr per IP). Please wait before trying again.</string>
+    <string name="shorten_error_third_party_unsupported">Passcode lock isn\'t supported on is.gd / v.gd (permanent links only).</string>
 </resources>

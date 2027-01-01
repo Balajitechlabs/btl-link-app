@@ -16,6 +16,8 @@ import androidx.core.net.toUri
 import com.balajitechlabs.btllink.R
 import com.balajitechlabs.btllink.receiver.ShortenerActionReceiver
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -56,7 +58,18 @@ object UrlShortener {
     private const val NOTIFICATION_CHANNEL_ID = "btl_link_channel"
     const val DEFAULT_DOMAIN = "https://btl.dpdns.org"
     const val SECONDARY_DOMAIN = "https://s-url.devs.dev"
-    val SUPPORTED_DOMAINS = listOf(DEFAULT_DOMAIN, SECONDARY_DOMAIN)
+    const val ISGD_DOMAIN = "https://is.gd"
+    const val VGD_DOMAIN = "https://v.gd"
+    val SUPPORTED_DOMAINS = listOf(DEFAULT_DOMAIN, SECONDARY_DOMAIN, ISGD_DOMAIN, VGD_DOMAIN)
+    private val THIRD_PARTY_HOSTS = setOf("is.gd", "v.gd")
+    private val BLOCKED_CHAIN_HOSTS = setOf(
+        "is.gd", "v.gd", "btl.dpdns.org", "s-url.devs.dev",
+        "bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly",
+        "rb.gy", "shorturl.at", "cutt.ly", "rebrand.ly", "buff.ly", "tiny.cc",
+    )
+    private val ISGD_ALIAS_PATTERN = Regex("^[a-zA-Z0-9_]{5,30}$")
+    // Enforce is.gd / v.gd official limit of max 5 concurrent connections (keep 1 slot headroom).
+    private val thirdPartyConcurrency = Semaphore(4)
     const val MAX_ALIAS_LENGTH = 32
     const val MAX_INTENT_URL_LENGTH = 2048
     private val ALIAS_PATTERN = Regex("^[a-zA-Z0-9_-]+$")
@@ -73,6 +86,10 @@ object UrlShortener {
         class InvalidUrlException(message: String = "") : ShortenException(message)
         class InvalidAliasException(message: String = "") : ShortenException(message)
         class RateLimitException(message: String = "") : ShortenException(message)
+        class ThirdPartyRateLimitException(message: String = "") : ShortenException(message)
+        class ChainedShortenerException(message: String = "") : ShortenException(message)
+        class ThirdPartyAliasException(message: String = "") : ShortenException(message)
+        class ThirdPartyFeatureUnsupportedException(message: String = "") : ShortenException(message)
         class PayloadTooLargeException(message: String = "") : ShortenException(message)
         class NetworkException(val isOffline: Boolean = false, message: String = "") : ShortenException(message)
         class GenericException(message: String, cause: Throwable? = null) : ShortenException(message, cause)
@@ -350,6 +367,7 @@ object UrlShortener {
         context: Context,
         shortUrl: String,
         expiration: Expiration = Expiration.TWENTY_FOUR_HOURS,
+        labelOverride: String? = null,
     ) {
         if (!isNotificationEnabled(context)) return
 
@@ -405,7 +423,7 @@ object UrlShortener {
 
         val notification = NotificationCompat.Builder(context, NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(R.drawable.rounded_link_24)
-            .setContentTitle("${context.getString(R.string.shorten_url_title)} (${expiration.label})")
+            .setContentTitle("${context.getString(R.string.shorten_url_title)} (${labelOverride ?: expiration.label})")
             .setContentText(shortUrl)
             .setContentIntent(openPendingIntent)
             .setAutoCancel(true)
@@ -487,12 +505,35 @@ object UrlShortener {
     fun isValidAliasFormat(alias: String): Boolean =
         alias.length in 1..MAX_ALIAS_LENGTH && ALIAS_PATTERN.matches(alias)
 
+    fun isValidThirdPartyAlias(alias: String): Boolean = ISGD_ALIAS_PATTERN.matches(alias)
+
+    fun hostOf(rawUrl: String): String? = try {
+        URL(normalizeBaseDomain(rawUrl)).host.lowercase().trimEnd('.')
+            .takeIf { it.isNotBlank() }
+    } catch (_: Exception) {
+        null
+    }
+
+    fun isThirdPartyDomain(domain: String): Boolean = hostOf(domain) in THIRD_PARTY_HOSTS
+
+    /**
+     * Prevents chaining URL shorteners, which is prohibited by is.gd / v.gd terms of service.
+     */
+    fun isBlockedShortenerTarget(rawUrl: String): Boolean {
+        val host = hostOf(rawUrl) ?: return false
+        return BLOCKED_CHAIN_HOSTS.any { blocked -> host == blocked || host.endsWith(".$blocked") }
+    }
+
     fun mapErrorStringRes(error: Throwable): Int = when (error) {
         is ShortenException.LockdownException -> R.string.shorten_error_lockdown
         is ShortenException.ReservedAliasException -> R.string.shorten_error_reserved_alias
         is ShortenException.SlugConflictException -> R.string.shorten_error_slug_conflict
         is ShortenException.InvalidUrlException -> R.string.shorten_error_invalid_url
         is ShortenException.InvalidAliasException -> R.string.shorten_error_invalid_alias
+        is ShortenException.ThirdPartyAliasException -> R.string.shorten_error_third_party_alias
+        is ShortenException.ChainedShortenerException -> R.string.shorten_error_chained_url
+        is ShortenException.ThirdPartyFeatureUnsupportedException -> R.string.shorten_error_third_party_unsupported
+        is ShortenException.ThirdPartyRateLimitException -> R.string.shorten_error_third_party_rate_limit
         is ShortenException.RateLimitException -> R.string.shorten_error_rate_limit
         is ShortenException.PayloadTooLargeException -> R.string.shorten_error_payload_too_large
         is ShortenException.NetworkException -> R.string.shorten_error_network
@@ -509,6 +550,7 @@ object UrlShortener {
         if (!isValidAliasFormat(slug)) return@withContext AliasAvailability.INVALID
 
         val domain = normalizeBaseDomain(customDomain?.takeIf { it.isNotBlank() } ?: context?.let { getCustomDomain(it) })
+        if (isThirdPartyDomain(domain)) return@withContext AliasAvailability.EMPTY
         try {
             val encoded = URLEncoder.encode(slug, "UTF-8")
             val conn = (URL("$domain/api/alias/$encoded").openConnection() as HttpURLConnection).apply {
@@ -567,14 +609,33 @@ object UrlShortener {
         }
 
         val trimmedSlug = customSlug?.trim()?.takeIf { it.isNotBlank() }
-        if (trimmedSlug != null && !isValidAliasFormat(trimmedSlug)) {
-            throw ShortenException.InvalidAliasException()
-        }
-
         val trimmedPasscode = passcode?.trim()?.takeIf { it.isNotBlank() }
         val shouldClean = stripTrackingOverride ?: context?.let { isAutoStripTrackingEnabled(it) } ?: true
         val cleanedUrl = if (shouldClean) cleanTrackingParameters(rawClean) else sanitizeUrl(rawClean)
         val baseDomain = normalizeBaseDomain(customDomain?.takeIf { it.isNotBlank() } ?: context?.let { getCustomDomain(it) })
+
+        if (isThirdPartyDomain(baseDomain)) {
+            if (trimmedPasscode != null) {
+                throw ShortenException.ThirdPartyFeatureUnsupportedException()
+            }
+            if (isBlockedShortenerTarget(cleanedUrl)) {
+                throw ShortenException.ChainedShortenerException()
+            }
+            if (trimmedSlug != null && !isValidThirdPartyAlias(trimmedSlug)) {
+                throw ShortenException.ThirdPartyAliasException()
+            }
+            return@withContext shortenWithIsGdFamily(
+                baseDomain = baseDomain,
+                cleanedUrl = cleanedUrl,
+                customSlug = trimmedSlug,
+                context = context,
+                autoCopyOnSuccess = autoCopyOnSuccess,
+            )
+        }
+
+        if (trimmedSlug != null && !isValidAliasFormat(trimmedSlug)) {
+            throw ShortenException.InvalidAliasException()
+        }
         val now = System.currentTimeMillis()
         var expiresAt = now + expiration.seconds * 1000
         var finalShortUrl: String? = null
@@ -673,6 +734,107 @@ object UrlShortener {
         return@withContext resultUrl
     }
 
+    /**
+     * Calls is.gd / v.gd directly from the user's device so each user gets their own
+     * per-IP hourly quota (200/hr, no stats logging) instead of sharing a server IP.
+     */
+    private suspend fun shortenWithIsGdFamily(
+        baseDomain: String,
+        cleanedUrl: String,
+        customSlug: String?,
+        context: Context?,
+        autoCopyOnSuccess: Boolean,
+    ): String {
+        val expectedHost = hostOf(baseDomain) ?: throw ShortenException.InvalidUrlException()
+        val encodedUrl = URLEncoder.encode(cleanedUrl, "UTF-8")
+        val aliasQuery = if (customSlug != null) "&shorturl=${URLEncoder.encode(customSlug, "UTF-8")}" else ""
+        val endpoint = "https://$expectedHost/create.php?format=json&url=$encodedUrl$aliasQuery"
+
+        val resultUrl = thirdPartyConcurrency.withPermit {
+            try {
+                val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("Connection", "close")
+                    connectTimeout = 10_000
+                    readTimeout = 10_000
+                    instanceFollowRedirects = false
+                }
+                val code = conn.responseCode
+                val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+                val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                conn.disconnect()
+
+                // Never retry on rate limit (errorcode 3 / HTTP 429 / 502) per is.gd / v.gd policy.
+                if (code == 429 || code == 502) {
+                    throw ShortenException.ThirdPartyRateLimitException()
+                }
+                val json = try { JSONObject(body) } catch (_: Exception) { null }
+                val shortUrl = json?.optString("shorturl")?.takeIf { it.isNotBlank() }
+                if (code in 200..299 && shortUrl != null) {
+                    if (!shortUrl.startsWith("https://", ignoreCase = true) || hostOf(shortUrl) != expectedHost) {
+                        throw ShortenException.GenericException("Unexpected response host from $expectedHost")
+                    }
+                    shortUrl
+                } else {
+                    val errorCode = json?.optInt("errorcode", 0) ?: 0
+                    val errMsg = json?.optString("errormessage").orEmpty()
+                        .ifBlank { json?.optString("error").orEmpty() }
+                    throw when (errorCode) {
+                        1 -> ShortenException.InvalidUrlException(errMsg)
+                        2 -> if (errMsg.contains("chosen", ignoreCase = true) || errMsg.contains("taken", ignoreCase = true)) {
+                            ShortenException.SlugConflictException(customSlug.orEmpty(), errMsg)
+                        } else {
+                            ShortenException.ThirdPartyAliasException(errMsg)
+                        }
+                        3 -> ShortenException.ThirdPartyRateLimitException(errMsg)
+                        else -> ShortenException.GenericException(errMsg)
+                    }
+                }
+            } catch (e: ShortenException) {
+                throw e
+            } catch (_: java.net.UnknownHostException) {
+                throw ShortenException.NetworkException(isOffline = true)
+            } catch (_: java.net.SocketTimeoutException) {
+                throw ShortenException.NetworkException(isOffline = false)
+            } catch (e: Exception) {
+                throw ShortenException.GenericException(e.message.orEmpty(), e)
+            }
+        }
+
+        if (context != null) {
+            saveToHistory(
+                context = context,
+                item = ShortLinkHistoryItem(
+                    originalUrl = cleanedUrl,
+                    shortUrl = resultUrl,
+                    slug = extractSlugFromUrl(resultUrl).orEmpty(),
+                    deleteToken = "",
+                    expirationKey = "permanent",
+                    createdAt = System.currentTimeMillis(),
+                    expiresAt = 0L,
+                    isOneTime = false,
+                    isPasswordProtected = false,
+                ),
+            )
+            if (autoCopyOnSuccess && isAutoCopyEnabled(context)) {
+                withContext(Dispatchers.Main) {
+                    try {
+                        val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cb.setPrimaryClip(ClipData.newPlainText("Shortened Link", resultUrl))
+                    } catch (_: Exception) {
+                    }
+                }
+            }
+            showShortLinkNotification(
+                context = context,
+                shortUrl = resultUrl,
+                labelOverride = context.getString(R.string.shorten_permanent),
+            )
+        }
+        return resultUrl
+    }
+
     fun serializeHistoryToJson(items: List<ShortLinkHistoryItem>): String {
         val array = JSONArray()
         items.forEach { item ->
@@ -754,7 +916,7 @@ object UrlShortener {
     suspend fun refreshHistoryStatuses(context: Context): Boolean = withContext(Dispatchers.IO) {
         val current = getHistory(context)
         val now = System.currentTimeMillis()
-        val activeItems = current.filter { !it.isExpired(now) && it.slug.isNotBlank() }
+        val activeItems = current.filter { !it.isExpired(now) && it.slug.isNotBlank() && !isThirdPartyDomain(it.shortUrl) }
         if (activeItems.isEmpty()) return@withContext false
 
         val byDomain = activeItems.groupBy { originBaseDomain(it.shortUrl, getCustomDomain(context)) }
@@ -815,7 +977,7 @@ object UrlShortener {
         item: ShortLinkHistoryItem,
     ): Boolean = withContext(Dispatchers.IO) {
         val slug = item.slug.ifBlank { extractSlugFromUrl(item.shortUrl).orEmpty() }
-        if (item.deleteToken.isNotBlank() && slug.isNotBlank() && !item.isExpired()) {
+        if (!isThirdPartyDomain(item.shortUrl) && item.deleteToken.isNotBlank() && slug.isNotBlank() && !item.isExpired()) {
             val baseDomain = originBaseDomain(item.shortUrl, getCustomDomain(context))
             val encodedSlug = URLEncoder.encode(slug, "UTF-8")
             try {
