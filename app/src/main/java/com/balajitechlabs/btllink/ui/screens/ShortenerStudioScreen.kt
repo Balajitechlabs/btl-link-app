@@ -233,6 +233,7 @@ fun ShortenerStudioScreen(
     var qrContentUri by remember { mutableStateOf<String?>(null) }
 
     var selectedDomain by remember { mutableStateOf(UrlShortener.getCustomDomain(context)) }
+    val isThirdParty = UrlShortener.isThirdPartyDomain(selectedDomain)
     var defaultExpiration by remember { mutableStateOf(UrlShortener.getDefaultExpiration(context)) }
     var autoCopySetting by remember { mutableStateOf(UrlShortener.isAutoCopyEnabled(context)) }
     var autoStripSetting by remember { mutableStateOf(UrlShortener.isAutoStripTrackingEnabled(context)) }
@@ -269,7 +270,9 @@ fun ShortenerStudioScreen(
             return@submit
         }
         if (aliasAvailability == UrlShortener.AliasAvailability.INVALID) {
-            errorMessage = resources.getString(R.string.shorten_error_invalid_alias)
+            errorMessage = resources.getString(
+                if (isThirdParty) R.string.shorten_error_third_party_alias else R.string.shorten_error_invalid_alias,
+            )
             return@submit
         }
         if (aliasAvailability == UrlShortener.AliasAvailability.TAKEN) {
@@ -289,7 +292,7 @@ fun ShortenerStudioScreen(
                     url = urlInput,
                     expiration = selectedExpiration,
                     customSlug = customAliasInput,
-                    passcode = passcodeInput,
+                    passcode = if (isThirdParty) null else passcodeInput,
                     stripTrackingOverride = stripTrackingEnabled,
                     context = context,
                     autoCopyOnSuccess = true,
@@ -373,10 +376,18 @@ fun ShortenerStudioScreen(
         }
     }
 
-    LaunchedEffect(customAliasInput) {
+    LaunchedEffect(customAliasInput, selectedDomain) {
         val trimmed = customAliasInput.trim()
         if (trimmed.isEmpty()) {
             aliasAvailability = UrlShortener.AliasAvailability.EMPTY
+            return@LaunchedEffect
+        }
+        if (UrlShortener.isThirdPartyDomain(selectedDomain)) {
+            aliasAvailability = if (UrlShortener.isValidThirdPartyAlias(trimmed)) {
+                UrlShortener.AliasAvailability.EMPTY
+            } else {
+                UrlShortener.AliasAvailability.INVALID
+            }
             return@LaunchedEffect
         }
         if (!UrlShortener.isValidAliasFormat(trimmed)) {
@@ -640,16 +651,30 @@ fun ShortenerStudioScreen(
                                 },
                             )
 
-                            Text(
-                                text = stringResource(R.string.shorten_expiry_label),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
+                            if (isThirdParty) {
+                                val activeHost = UrlShortener.hostOf(selectedDomain) ?: selectedDomain
+                                Text(
+                                    text = "${stringResource(R.string.shorten_permanent)} • $activeHost",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    text = stringResource(R.string.shorten_third_party_notice),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            } else {
+                                Text(
+                                    text = stringResource(R.string.shorten_expiry_label),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
 
-                            ExpirationChipRow(
-                                selected = selectedExpiration,
-                                onSelect = { selectedExpiration = it },
-                            )
+                                ExpirationChipRow(
+                                    selected = selectedExpiration,
+                                    onSelect = { selectedExpiration = it },
+                                )
+                            }
                         }
 
                         ExpandableOptionalSection(
@@ -678,7 +703,9 @@ fun ShortenerStudioScreen(
 
                                 val statusText = when (aliasAvailability) {
                                     UrlShortener.AliasAvailability.EMPTY -> null
-                                    UrlShortener.AliasAvailability.INVALID -> stringResource(R.string.shorten_error_invalid_alias)
+                                    UrlShortener.AliasAvailability.INVALID -> stringResource(
+                                        if (isThirdParty) R.string.shorten_error_third_party_alias else R.string.shorten_error_invalid_alias,
+                                    )
                                     UrlShortener.AliasAvailability.CHECKING -> stringResource(R.string.shorten_alias_checking)
                                     UrlShortener.AliasAvailability.AVAILABLE -> stringResource(R.string.shorten_alias_available)
                                     UrlShortener.AliasAvailability.TAKEN -> stringResource(R.string.shorten_alias_taken)
@@ -700,38 +727,40 @@ fun ShortenerStudioScreen(
                             }
                         }
 
-                        ExpandableOptionalSection(
-                            titleRes = R.string.shorten_passcode_label,
-                            isExpanded = isPasscodeExpanded,
-                            onToggle = {
-                                HapticUtil.performVirtualKeyHaptic(view)
-                                isPasscodeExpanded = !isPasscodeExpanded
-                            },
-                        ) {
-                            OutlinedTextField(
-                                value = passcodeInput,
-                                onValueChange = { passcodeInput = it },
-                                placeholder = { Text(stringResource(R.string.shorten_passcode_hint)) },
-                                singleLine = true,
-                                visualTransformation = if (showPasscode) VisualTransformation.None else PasswordVisualTransformation(),
-                                trailingIcon = {
-                                    IconButton(
-                                        onClick = {
-                                            HapticUtil.performVirtualKeyHaptic(view)
-                                            showPasscode = !showPasscode
-                                        },
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.rounded_visibility_24),
-                                            contentDescription = stringResource(R.string.shorten_toggle_passcode_visibility),
-                                            tint = if (showPasscode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    }
+                        if (!isThirdParty) {
+                            ExpandableOptionalSection(
+                                titleRes = R.string.shorten_passcode_label,
+                                isExpanded = isPasscodeExpanded,
+                                onToggle = {
+                                    HapticUtil.performVirtualKeyHaptic(view)
+                                    isPasscodeExpanded = !isPasscodeExpanded
                                 },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
-                            )
+                            ) {
+                                OutlinedTextField(
+                                    value = passcodeInput,
+                                    onValueChange = { passcodeInput = it },
+                                    placeholder = { Text(stringResource(R.string.shorten_passcode_hint)) },
+                                    singleLine = true,
+                                    visualTransformation = if (showPasscode) VisualTransformation.None else PasswordVisualTransformation(),
+                                    trailingIcon = {
+                                        IconButton(
+                                            onClick = {
+                                                HapticUtil.performVirtualKeyHaptic(view)
+                                                showPasscode = !showPasscode
+                                            },
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(id = R.drawable.rounded_visibility_24),
+                                                contentDescription = stringResource(R.string.shorten_toggle_passcode_visibility),
+                                                tint = if (showPasscode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(12.dp),
+                                )
+                            }
                         }
 
                         IconToggleItem(
@@ -846,20 +875,35 @@ fun ShortenerStudioScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            SegmentedPicker(
-                                items = UrlShortener.SUPPORTED_DOMAINS,
-                                selectedItem = UrlShortener.SUPPORTED_DOMAINS.find {
-                                    it.equals(selectedDomain, ignoreCase = true)
-                                } ?: UrlShortener.DEFAULT_DOMAIN,
-                                onItemSelected = { domain ->
-                                    selectedDomain = domain
-                                    UrlShortener.setCustomDomain(context, domain)
-                                },
-                                labelProvider = {
-                                    it.removePrefix("https://").removePrefix("http://").trimEnd('/')
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                UrlShortener.SUPPORTED_DOMAINS.chunked(2).forEach { rowDomains ->
+                                    SegmentedPicker(
+                                        items = rowDomains,
+                                        selectedItem = rowDomains.find {
+                                            it.equals(selectedDomain, ignoreCase = true)
+                                        },
+                                        onItemSelected = { domain ->
+                                            selectedDomain = domain
+                                            UrlShortener.setCustomDomain(context, domain)
+                                            if (UrlShortener.isThirdPartyDomain(domain)) {
+                                                passcodeInput = ""
+                                                isPasscodeExpanded = false
+                                            }
+                                        },
+                                        labelProvider = {
+                                            it.removePrefix("https://").removePrefix("http://").trimEnd('/')
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                            }
+                            if (UrlShortener.isThirdPartyDomain(selectedDomain)) {
+                                Text(
+                                    text = stringResource(R.string.shorten_third_party_notice),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
 
                         Column(
