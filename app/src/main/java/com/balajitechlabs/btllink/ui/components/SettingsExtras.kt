@@ -936,7 +936,10 @@ fun AppUpdateSection(
 }
 
 @Composable
-fun AboutSection() {
+fun AboutSection(
+    onOpenPrivacyPolicy: () -> Unit = {},
+    onOpenThirdPartyNotice: () -> Unit = {},
+) {
     val context = LocalContext.current
     val view = LocalView.current
 
@@ -984,6 +987,26 @@ fun AboutSection() {
                 }
             }
         }
+
+        AboutLinkRow(
+            iconRes = R.drawable.rounded_shield_24,
+            title = stringResource(R.string.privacy_policy_title),
+            description = stringResource(R.string.privacy_policy_row_desc),
+            onClick = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                onOpenPrivacyPolicy()
+            },
+        )
+
+        AboutLinkRow(
+            iconRes = R.drawable.rounded_link_24,
+            title = stringResource(R.string.third_party_notice_title),
+            description = stringResource(R.string.third_party_notice_row_desc),
+            onClick = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                onOpenThirdPartyNotice()
+            },
+        )
 
         AboutLinkRow(
             iconRes = R.drawable.rounded_link_24,
