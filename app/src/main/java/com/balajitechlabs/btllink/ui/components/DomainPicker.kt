@@ -1,13 +1,8 @@
 package com.balajitechlabs.btllink.ui.components
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,19 +11,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -44,8 +38,8 @@ import com.balajitechlabs.btllink.data.UrlShortener
 import com.balajitechlabs.btllink.util.HapticUtil
 
 /**
- * Vertical selectable list grouping all supported domains (first-party BTL and third-party)
- * with clear visual hierarchy, animated selection state, and capability labels.
+ * Vertical selectable domain list styled consistently with the app's RoundedCardContainer
+ * and Material 3 ListItem rows.
  */
 @Composable
 fun DomainPickerList(
@@ -61,50 +55,35 @@ fun DomainPickerList(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (firstPartyDomains.isNotEmpty()) {
-            DomainGroupSection(
-                label = "FIRST-PARTY • BTL",
-                domains = firstPartyDomains,
-                selectedDomain = selectedDomain,
-                isThirdPartyGroup = false,
-                onDomainSelected = onDomainSelected,
+            SettingsSectionHeader(
+                iconRes = R.drawable.rounded_bolt_24,
+                title = stringResource(R.string.domain_group_first_party),
             )
+            RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
+                firstPartyDomains.forEach { domain ->
+                    DomainOptionRow(
+                        domain = domain,
+                        isSelected = domain.equals(selectedDomain, ignoreCase = true),
+                        isThirdParty = false,
+                        onClick = { onDomainSelected(domain) },
+                    )
+                }
+            }
         }
         if (thirdPartyDomains.isNotEmpty()) {
-            DomainGroupSection(
-                label = "THIRD-PARTY • EXTERNAL",
-                domains = thirdPartyDomains,
-                selectedDomain = selectedDomain,
-                isThirdPartyGroup = true,
-                onDomainSelected = onDomainSelected,
+            SettingsSectionHeader(
+                iconRes = R.drawable.rounded_link_24,
+                title = stringResource(R.string.domain_group_third_party),
             )
-        }
-    }
-}
-
-@Composable
-private fun DomainGroupSection(
-    label: String,
-    domains: List<String>,
-    selectedDomain: String,
-    isThirdPartyGroup: Boolean,
-    onDomainSelected: (String) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp),
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            domains.forEach { domain ->
-                DomainOptionRow(
-                    domain = domain,
-                    isSelected = domain.equals(selectedDomain, ignoreCase = true),
-                    isThirdParty = isThirdPartyGroup,
-                    onClick = { onDomainSelected(domain) },
-                )
+            RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
+                thirdPartyDomains.forEach { domain ->
+                    DomainOptionRow(
+                        domain = domain,
+                        isSelected = domain.equals(selectedDomain, ignoreCase = true),
+                        isThirdParty = true,
+                        onClick = { onDomainSelected(domain) },
+                    )
+                }
             }
         }
     }
@@ -130,29 +109,10 @@ private fun DomainOptionRow(
         R.string.domain_badge_btl
     }
 
-    val containerColor by animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "domainRowBg",
-    )
-    val borderColor by animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
-        } else {
-            Color.Transparent
-        },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "domainRowBorder",
-    )
-
-    Surface(
+    ListItem(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(MaterialTheme.shapes.extraSmall)
             .clickable {
                 HapticUtil.performUIHaptic(view)
                 onClick()
@@ -161,98 +121,124 @@ private fun DomainOptionRow(
                 role = Role.RadioButton
                 selected = isSelected
             },
-        shape = RoundedCornerShape(16.dp),
-        color = containerColor,
-        border = BorderStroke(1.dp, borderColor),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(
-                        if (isSelected) {
-                            MaterialTheme.colorScheme.primary
-                        } else if (isThirdParty) {
-                            MaterialTheme.colorScheme.secondaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHigh
-                        },
-                    ),
-                contentAlignment = Alignment.Center,
+        colors = ListItemDefaults.colors(
+            containerColor = if (isSelected) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+            } else {
+                MaterialTheme.colorScheme.surfaceBright
+            },
+        ),
+        leadingContent = {
+            Icon(
+                painter = painterResource(
+                    id = if (isThirdParty) R.drawable.rounded_link_24 else R.drawable.rounded_bolt_24,
+                ),
+                contentDescription = null,
+                tint = if (isSelected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.size(22.dp),
+            )
+        },
+        headlineContent = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(
-                    painter = painterResource(
-                        id = when {
-                            isSelected -> R.drawable.rounded_check_24
-                            isThirdParty -> R.drawable.rounded_link_24
-                            else -> R.drawable.rounded_bolt_24
-                        },
+                Text(
+                    text = host,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     ),
-                    contentDescription = null,
-                    tint = when {
-                        isSelected -> MaterialTheme.colorScheme.onPrimary
-                        isThirdParty -> MaterialTheme.colorScheme.onSecondaryContainer
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
                     },
-                    modifier = Modifier.size(18.dp),
                 )
-            }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Surface(
+                    shape = MaterialTheme.shapes.extraSmall,
+                    color = if (isThirdParty) {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.primaryContainer
+                    },
                 ) {
                     Text(
-                        text = host,
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                        ),
-                        color = if (isSelected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
-                    )
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        text = stringResource(badgeRes),
+                        style = MaterialTheme.typography.labelSmall,
                         color = if (isThirdParty) {
-                            MaterialTheme.colorScheme.secondaryContainer
+                            MaterialTheme.colorScheme.onSecondaryContainer
                         } else {
-                            MaterialTheme.colorScheme.tertiaryContainer
+                            MaterialTheme.colorScheme.onPrimaryContainer
                         },
-                    ) {
-                        Text(
-                            text = stringResource(badgeRes),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Medium,
-                            color = if (isThirdParty) {
-                                MaterialTheme.colorScheme.onSecondaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onTertiaryContainer
-                            },
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                        )
-                    }
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
                 }
-                Text(
-                    text = stringResource(subtitleRes),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
+        },
+        supportingContent = {
+            Text(
+                text = stringResource(subtitleRes),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        trailingContent = {
+            RadioButton(
+                selected = isSelected,
+                onClick = null,
+            )
+        },
+    )
+}
+
+@Composable
+fun ThirdPartyNoticeRow(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val view = LocalView.current
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.extraSmall)
+            .background(MaterialTheme.colorScheme.surfaceBright)
+            .clickable {
+                HapticUtil.performVirtualKeyHaptic(view)
+                onClick()
+            }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(
+            painter = painterResource(id = R.drawable.rounded_shield_24),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(22.dp),
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.third_party_notice_button),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+            )
+            Text(
+                text = stringResource(R.string.third_party_notice_row_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
+        Icon(
+            painter = painterResource(id = R.drawable.rounded_open_in_browser_24),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+        )
     }
 }
 
@@ -264,8 +250,6 @@ fun DomainPickerSheet(
     onOpenThirdPartyNotice: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val view = LocalView.current
-
     BtlBottomSheet(
         onDismissRequest = onDismiss,
         scrollState = rememberScrollState(),
@@ -274,36 +258,19 @@ fun DomainPickerSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(42.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.rounded_link_24),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(10.dp),
-                    )
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = stringResource(R.string.shorten_settings_domain_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = stringResource(R.string.shorten_settings_domain_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = stringResource(R.string.shorten_settings_domain_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = stringResource(R.string.shorten_settings_domain_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             DomainPickerList(
@@ -314,45 +281,13 @@ fun DomainPickerSheet(
                 },
             )
 
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable {
-                        HapticUtil.performVirtualKeyHaptic(view)
+            RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
+                ThirdPartyNoticeRow(
+                    onClick = {
                         onDismiss()
                         onOpenThirdPartyNotice()
                     },
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceBright,
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.rounded_shield_24),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Text(
-                        text = stringResource(R.string.third_party_notice_button),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Icon(
-                        painter = painterResource(id = R.drawable.rounded_open_in_browser_24),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
+                )
             }
 
             Spacer(modifier = Modifier.height(4.dp))
