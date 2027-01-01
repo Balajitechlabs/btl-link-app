@@ -102,6 +102,7 @@ import com.balajitechlabs.btllink.ui.components.HeroDotWaveBackdrop
 import com.balajitechlabs.btllink.ui.components.IconToggleItem
 import com.balajitechlabs.btllink.ui.components.PermissionManagerSection
 import com.balajitechlabs.btllink.ui.components.PrivacyPolicySheet
+import com.balajitechlabs.btllink.ui.components.ThirdPartyNoticeRow
 import com.balajitechlabs.btllink.ui.components.ThirdPartyNoticeSheet
 import com.balajitechlabs.btllink.ui.components.QrCodeSheet
 import com.balajitechlabs.btllink.ui.components.RoundedCardContainer
@@ -662,13 +663,13 @@ fun ShortenerStudioScreen(
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(MaterialTheme.shapes.extraSmall)
                                     .clickable {
                                         HapticUtil.performVirtualKeyHaptic(view)
                                         showDomainPickerSheet = true
                                     },
-                                shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                shape = MaterialTheme.shapes.extraSmall,
+                                color = MaterialTheme.colorScheme.surfaceContainer,
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -677,35 +678,17 @@ fun ShortenerStudioScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(30.dp)
-                                            .clip(RoundedCornerShape(9.dp))
-                                            .background(
-                                                if (isThirdParty) {
-                                                    MaterialTheme.colorScheme.secondaryContainer
-                                                } else {
-                                                    MaterialTheme.colorScheme.primaryContainer
-                                                },
-                                            ),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(
-                                                id = if (isThirdParty) R.drawable.rounded_link_24 else R.drawable.rounded_bolt_24,
-                                            ),
-                                            contentDescription = null,
-                                            tint = if (isThirdParty) {
-                                                MaterialTheme.colorScheme.onSecondaryContainer
-                                            } else {
-                                                MaterialTheme.colorScheme.onPrimaryContainer
-                                            },
-                                            modifier = Modifier.size(16.dp),
-                                        )
-                                    }
+                                    Icon(
+                                        painter = painterResource(
+                                            id = if (isThirdParty) R.drawable.rounded_link_24 else R.drawable.rounded_bolt_24,
+                                        ),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp),
+                                    )
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "DOMAIN",
+                                            text = stringResource(R.string.domain_label).uppercase(),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -722,11 +705,11 @@ fun ShortenerStudioScreen(
                                                 color = MaterialTheme.colorScheme.onSurface,
                                             )
                                             Surface(
-                                                shape = RoundedCornerShape(6.dp),
+                                                shape = MaterialTheme.shapes.extraSmall,
                                                 color = if (isThirdParty) {
                                                     MaterialTheme.colorScheme.secondaryContainer
                                                 } else {
-                                                    MaterialTheme.colorScheme.tertiaryContainer
+                                                    MaterialTheme.colorScheme.primaryContainer
                                                 },
                                             ) {
                                                 Text(
@@ -734,29 +717,22 @@ fun ShortenerStudioScreen(
                                                         if (isThirdParty) R.string.shorten_third_party_badge else R.string.domain_badge_btl,
                                                     ),
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.Medium,
                                                     color = if (isThirdParty) {
                                                         MaterialTheme.colorScheme.onSecondaryContainer
                                                     } else {
-                                                        MaterialTheme.colorScheme.onTertiaryContainer
+                                                        MaterialTheme.colorScheme.onPrimaryContainer
                                                     },
                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
                                                 )
                                             }
                                         }
                                     }
-                                    Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.domain_change_action),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                        )
-                                    }
+                                    Text(
+                                        text = stringResource(R.string.domain_change_action),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
                                 }
                             }
 
@@ -765,84 +741,50 @@ fun ShortenerStudioScreen(
                                 enter = fadeIn() + expandVertically(),
                                 exit = fadeOut() + shrinkVertically(),
                             ) {
-                                Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.42f),
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(id = R.drawable.rounded_shield_24),
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                                modifier = Modifier.size(16.dp),
-                                            )
-                                            Text(
-                                                text = "${stringResource(R.string.shorten_permanent)} • $activeHost",
-                                                style = MaterialTheme.typography.labelLarge,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            )
-                                        }
-                                        Row(
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        ) {
-                                            listOf("200/hr", "Alias OK", "No PIN", "No delete").forEach { tag ->
-                                                Surface(
-                                                    shape = RoundedCornerShape(8.dp),
-                                                    color = MaterialTheme.colorScheme.surfaceBright.copy(alpha = 0.8f),
-                                                ) {
-                                                    Text(
-                                                        text = tag,
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                                                    )
-                                                }
-                                            }
-                                        }
-                                        Text(
-                                            text = stringResource(R.string.shorten_third_party_notice),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                        Surface(
-                                            shape = RoundedCornerShape(10.dp),
-                                            color = MaterialTheme.colorScheme.surfaceBright,
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .clickable {
-                                                    HapticUtil.performVirtualKeyHaptic(view)
-                                                    showThirdPartyNoticeSheet = true
-                                                },
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        text = "${stringResource(R.string.shorten_permanent)} • $activeHost",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        listOf(
+                                            R.string.shorten_tp_chip_rate,
+                                            R.string.shorten_tp_chip_alias,
+                                            R.string.shorten_tp_chip_no_pin,
+                                            R.string.shorten_tp_chip_no_delete,
+                                        ).forEach { tagRes ->
+                                            Surface(
+                                                shape = MaterialTheme.shapes.extraSmall,
+                                                color = MaterialTheme.colorScheme.secondaryContainer,
                                             ) {
                                                 Text(
-                                                    text = stringResource(R.string.third_party_notice_button),
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = MaterialTheme.colorScheme.primary,
-                                                )
-                                                Icon(
-                                                    painter = painterResource(id = R.drawable.rounded_open_in_browser_24),
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(14.dp),
+                                                    text = stringResource(tagRes),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                                 )
                                             }
                                         }
                                     }
+                                    Text(
+                                        text = stringResource(R.string.shorten_third_party_notice),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.third_party_notice_button),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier
+                                            .clip(MaterialTheme.shapes.extraSmall)
+                                            .clickable {
+                                                HapticUtil.performVirtualKeyHaptic(view)
+                                                showThirdPartyNoticeSheet = true
+                                            }
+                                            .padding(vertical = 2.dp),
+                                    )
                                 }
                             }
 
@@ -1050,80 +992,34 @@ fun ShortenerStudioScreen(
                     )
 
                     SettingsSectionHeader(
+                        iconRes = R.drawable.rounded_link_24,
+                        title = stringResource(R.string.shorten_settings_domain_title),
+                    )
+
+                    DomainPickerList(
+                        selectedDomain = selectedDomain,
+                        onDomainSelected = { domain ->
+                            selectedDomain = domain
+                            UrlShortener.setCustomDomain(context, domain)
+                            if (UrlShortener.isThirdPartyDomain(domain)) {
+                                passcodeInput = ""
+                                isPasscodeExpanded = false
+                            }
+                        },
+                    )
+
+                    RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
+                        ThirdPartyNoticeRow(
+                            onClick = { showThirdPartyNoticeSheet = true },
+                        )
+                    }
+
+                    SettingsSectionHeader(
                         iconRes = R.drawable.rounded_settings_24,
                         title = stringResource(R.string.shorten_settings_section_general),
                     )
 
                     RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(MaterialTheme.shapes.extraSmall)
-                                .background(MaterialTheme.colorScheme.surfaceBright)
-                                .padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.shorten_settings_domain_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                            Text(
-                                text = stringResource(R.string.shorten_settings_domain_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            DomainPickerList(
-                                selectedDomain = selectedDomain,
-                                onDomainSelected = { domain ->
-                                    selectedDomain = domain
-                                    UrlShortener.setCustomDomain(context, domain)
-                                    if (UrlShortener.isThirdPartyDomain(domain)) {
-                                        passcodeInput = ""
-                                        isPasscodeExpanded = false
-                                    }
-                                },
-                            )
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .clickable {
-                                        HapticUtil.performVirtualKeyHaptic(view)
-                                        showThirdPartyNoticeSheet = true
-                                    },
-                                shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 11.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.rounded_shield_24),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.third_party_notice_button),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Medium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.rounded_open_in_browser_24),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(16.dp),
-                                    )
-                                }
-                            }
-                        }
 
                         Column(
                             modifier = Modifier
