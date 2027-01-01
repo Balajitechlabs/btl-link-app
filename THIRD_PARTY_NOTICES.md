@@ -9,6 +9,7 @@ BTL-link is not affiliated with, endorsed by, or sponsored by the third-party se
 BTL-link supports optional, direct client-side shortening using the public APIs of `is.gd` and `v.gd`.
 
 - **Direct requests:** Requests go directly from your Android device to `https://is.gd/create.php` or `https://v.gd/create.php` with `logstats` disabled. They are not proxied through BTL servers.
+- **Anonymous count only (opt-out):** When enabled in Settings, BTL-link increments an aggregate provider count (`is.gd` / `v.gd`) on `btl.dpdns.org` with no URL, alias, or personal data.
 - **Rate & concurrency limits:**
   - `200` shortened links per hour per IP (combined pool across the service).
   - Maximum `5` concurrent connections (BTL-link enforces a client-side limit of `4` concurrent requests and does not auto-retry rate-limit errors).

@@ -37,6 +37,7 @@ When you explicitly choose `is.gd` or `v.gd`:
 
 - Requests are sent **directly from your device** to `is.gd` / `v.gd` — they are never proxied through BTL servers.
 - Stats logging (`logstats`) is disabled on API requests made by BTL-link.
+- **Optional anonymous count:** By default, after a link is created on `is.gd` or `v.gd`, the app sends one anonymous counter ping (`POST https://btl.dpdns.org/api/stats/third-party`) containing **only** `{ "provider": "is.gd" }` or `{ "provider": "v.gd" }`. No original URL, short URL, custom alias, or user identifier is sent. You can turn this off anytime in **Settings → Anonymous third-party count**.
 - `is.gd` and `v.gd` are independent services governed by their own terms and privacy policies:
   - [is.gd Terms & Conditions](https://is.gd/terms.php)
   - [is.gd Privacy Policy](https://is.gd/privacy.php)
