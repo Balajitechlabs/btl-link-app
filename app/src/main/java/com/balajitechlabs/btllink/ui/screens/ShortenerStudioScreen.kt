@@ -148,6 +148,7 @@ fun ShortenerStudioScreen(
     var showDomainPickerSheet by remember { mutableStateOf(false) }
     var showPrivacyPolicySheet by remember { mutableStateOf(false) }
     var showThirdPartyNoticeSheet by remember { mutableStateOf(false) }
+    var isThirdPartyDetailsExpanded by remember { mutableStateOf(false) }
     val density = LocalDensity.current
     val overscrollThresholdPx = with(density) { 40.dp.toPx() }
     val settingsOverscrollPull = remember { Animatable(0f) }
@@ -741,50 +742,94 @@ fun ShortenerStudioScreen(
                                 enter = fadeIn() + expandVertically(),
                                 exit = fadeOut() + shrinkVertically(),
                             ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(
-                                        text = "${stringResource(R.string.shorten_permanent)} • $activeHost",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                    )
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        listOf(
-                                            R.string.shorten_tp_chip_rate,
-                                            R.string.shorten_tp_chip_alias,
-                                            R.string.shorten_tp_chip_no_pin,
-                                            R.string.shorten_tp_chip_no_delete,
-                                        ).forEach { tagRes ->
-                                            Surface(
-                                                shape = MaterialTheme.shapes.extraSmall,
-                                                color = MaterialTheme.colorScheme.secondaryContainer,
-                                            ) {
-                                                Text(
-                                                    text = stringResource(tagRes),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                                )
+                                val arrowRotation by animateFloatAsState(
+                                    targetValue = if (isThirdPartyDetailsExpanded) 180f else 0f,
+                                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                                    label = "thirdPartyArrow",
+                                )
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(MaterialTheme.shapes.extraSmall)
+                                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                                        .clickable {
+                                            HapticUtil.performVirtualKeyHaptic(view)
+                                            isThirdPartyDetailsExpanded = !isThirdPartyDetailsExpanded
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            Text(
+                                                text = "${stringResource(R.string.shorten_permanent)} • $activeHost",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = MaterialTheme.colorScheme.primary,
+                                            )
+                                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                listOf(
+                                                    R.string.shorten_tp_chip_rate,
+                                                    R.string.shorten_tp_chip_alias,
+                                                    R.string.shorten_tp_chip_no_pin,
+                                                    R.string.shorten_tp_chip_no_delete,
+                                                ).forEach { tagRes ->
+                                                    Surface(
+                                                        shape = MaterialTheme.shapes.extraSmall,
+                                                        color = MaterialTheme.colorScheme.secondaryContainer,
+                                                    ) {
+                                                        Text(
+                                                            text = stringResource(tagRes),
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                        )
+                                                    }
+                                                }
                                             }
                                         }
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.rounded_expand_more_24),
+                                            contentDescription = stringResource(R.string.shorten_toggle_details),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier
+                                                .size(20.dp)
+                                                .graphicsLayer { rotationZ = arrowRotation },
+                                        )
                                     }
-                                    Text(
-                                        text = stringResource(R.string.shorten_third_party_notice),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.third_party_notice_button),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier
-                                            .clip(MaterialTheme.shapes.extraSmall)
-                                            .clickable {
-                                                HapticUtil.performVirtualKeyHaptic(view)
-                                                showThirdPartyNoticeSheet = true
-                                            }
-                                            .padding(vertical = 2.dp),
-                                    )
+
+                                    AnimatedVisibility(
+                                        visible = isThirdPartyDetailsExpanded,
+                                        enter = fadeIn() + expandVertically(),
+                                        exit = fadeOut() + shrinkVertically(),
+                                    ) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text(
+                                                text = stringResource(R.string.shorten_third_party_notice),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                            Text(
+                                                text = stringResource(R.string.third_party_notice_button),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier
+                                                    .clip(MaterialTheme.shapes.extraSmall)
+                                                    .clickable {
+                                                        HapticUtil.performVirtualKeyHaptic(view)
+                                                        showThirdPartyNoticeSheet = true
+                                                    }
+                                                    .padding(vertical = 2.dp),
+                                            )
+                                        }
+                                    }
                                 }
                             }
 
@@ -1004,6 +1049,8 @@ fun ShortenerStudioScreen(
                             if (UrlShortener.isThirdPartyDomain(domain)) {
                                 passcodeInput = ""
                                 isPasscodeExpanded = false
+                            } else {
+                                isThirdPartyDetailsExpanded = false
                             }
                         },
                     )
