@@ -2,7 +2,7 @@
   <img width="176" height="176" alt="BTL-link animated logo" src="./assets/btl-link-logo.svg" />
 </p>
 
-<h1 align="center">BTL-link App</h1>
+<h1 align="center">BTL-link-App</h1>
 
 <p align="center">
   Temporary short links with built-in timers on Android — lightweight, tracker-free, and ready for Essentials.
