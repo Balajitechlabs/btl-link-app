@@ -517,6 +517,21 @@ object UrlShortener {
     fun isThirdPartyDomain(domain: String): Boolean = hostOf(domain) in THIRD_PARTY_HOSTS
 
     /**
+     * Returns true only when the link belongs to a first-party BTL domain, still has a delete
+     * token, has a non-empty slug, and has not already expired.
+     */
+    fun canDeleteRemotely(
+        item: ShortLinkHistoryItem,
+        nowMs: Long = System.currentTimeMillis(),
+    ): Boolean {
+        val slug = item.slug.ifBlank { extractSlugFromUrl(item.shortUrl).orEmpty() }
+        return !isThirdPartyDomain(item.shortUrl) &&
+            item.deleteToken.isNotBlank() &&
+            slug.isNotBlank() &&
+            !item.isExpired(nowMs)
+    }
+
+    /**
      * Prevents chaining URL shorteners, which is prohibited by is.gd / v.gd terms of service.
      */
     fun isBlockedShortenerTarget(rawUrl: String): Boolean {
@@ -977,7 +992,7 @@ object UrlShortener {
         item: ShortLinkHistoryItem,
     ): Boolean = withContext(Dispatchers.IO) {
         val slug = item.slug.ifBlank { extractSlugFromUrl(item.shortUrl).orEmpty() }
-        if (!isThirdPartyDomain(item.shortUrl) && item.deleteToken.isNotBlank() && slug.isNotBlank() && !item.isExpired()) {
+        if (canDeleteRemotely(item)) {
             val baseDomain = originBaseDomain(item.shortUrl, getCustomDomain(context))
             val encodedSlug = URLEncoder.encode(slug, "UTF-8")
             try {
