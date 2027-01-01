@@ -273,6 +273,8 @@ private fun StandaloneShareSheet(
     val showHistoryTab = remember { UrlShortener.isShowHistoryInShareSheetEnabled(context) }
     val autoCloseAfterCopy = remember { UrlShortener.isShareSheetAutoCloseEnabled(context) }
     val defaultExpiration = remember { UrlShortener.getDefaultExpiration(context) }
+    var activeDomain by remember { mutableStateOf(UrlShortener.getCustomDomain(context)) }
+    val isThirdParty = UrlShortener.isThirdPartyDomain(activeDomain)
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var urlInput by remember { mutableStateOf(targetUrl) }
@@ -294,6 +296,7 @@ private fun StandaloneShareSheet(
     // Reset sheet state cleanly when a new intent arrives via onNewIntent
     LaunchedEffect(requestId) {
         urlInput = targetUrl
+        activeDomain = UrlShortener.getCustomDomain(context)
         selectedExpiration = initialExpiration ?: defaultExpiration
         selectedTab = 0
         errorMessage = null
@@ -312,7 +315,9 @@ private fun StandaloneShareSheet(
         }
         if (!isMinimalMode) {
             if (aliasAvailability == UrlShortener.AliasAvailability.INVALID) {
-                errorMessage = resources.getString(R.string.shorten_error_invalid_alias)
+                errorMessage = resources.getString(
+                    if (isThirdParty) R.string.shorten_error_third_party_alias else R.string.shorten_error_invalid_alias,
+                )
                 return@submit
             }
             if (aliasAvailability == UrlShortener.AliasAvailability.TAKEN) {
@@ -338,7 +343,7 @@ private fun StandaloneShareSheet(
                     url = urlInput,
                     expiration = effectiveExpiration,
                     customSlug = if (isMinimalMode) null else customAliasInput,
-                    passcode = if (isMinimalMode) null else passcodeInput,
+                    passcode = if (isMinimalMode || isThirdParty) null else passcodeInput,
                     stripTrackingOverride = if (isMinimalMode) null else stripTrackingEnabled,
                     context = context,
                     clientAppHeader = clientAppHeader,
@@ -371,6 +376,11 @@ private fun StandaloneShareSheet(
     DisposableEffect(context) {
         val listener = UrlShortener.registerHistoryListener(context) {
             historyList = UrlShortener.getHistory(context)
+            activeDomain = UrlShortener.getCustomDomain(context)
+            if (UrlShortener.isThirdPartyDomain(activeDomain)) {
+                passcodeInput = ""
+                isPasscodeExpanded = false
+            }
         }
         onDispose { UrlShortener.unregisterHistoryListener(context, listener) }
     }
@@ -396,10 +406,18 @@ private fun StandaloneShareSheet(
         }
     }
 
-    LaunchedEffect(customAliasInput) {
+    LaunchedEffect(customAliasInput, activeDomain) {
         val trimmed = customAliasInput.trim()
         if (trimmed.isEmpty()) {
             aliasAvailability = UrlShortener.AliasAvailability.EMPTY
+            return@LaunchedEffect
+        }
+        if (UrlShortener.isThirdPartyDomain(activeDomain)) {
+            aliasAvailability = if (UrlShortener.isValidThirdPartyAlias(trimmed)) {
+                UrlShortener.AliasAvailability.EMPTY
+            } else {
+                UrlShortener.AliasAvailability.INVALID
+            }
             return@LaunchedEffect
         }
         if (!UrlShortener.isValidAliasFormat(trimmed)) {
@@ -547,8 +565,14 @@ private fun StandaloneShareSheet(
                                 .background(MaterialTheme.colorScheme.surfaceBright)
                                 .padding(horizontal = 14.dp, vertical = 12.dp),
                         ) {
+                            val minimalDefaultLabel = if (isThirdParty) {
+                                val host = UrlShortener.hostOf(activeDomain) ?: activeDomain
+                                "${resources.getString(R.string.shorten_permanent)} • $host"
+                            } else {
+                                defaultExpiration.label
+                            }
                             Text(
-                                text = stringResource(R.string.shorten_share_sheet_using_defaults, defaultExpiration.label),
+                                text = stringResource(R.string.shorten_share_sheet_using_defaults, minimalDefaultLabel),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -562,16 +586,30 @@ private fun StandaloneShareSheet(
                                 .padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Text(
-                                text = stringResource(R.string.shorten_expiry_label),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
+                            if (isThirdParty) {
+                                val activeHost = UrlShortener.hostOf(activeDomain) ?: activeDomain
+                                Text(
+                                    text = "${stringResource(R.string.shorten_permanent)} • $activeHost",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    text = stringResource(R.string.shorten_third_party_notice),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            } else {
+                                Text(
+                                    text = stringResource(R.string.shorten_expiry_label),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
 
-                            ExpirationChipRow(
-                                selected = selectedExpiration,
-                                onSelect = { selectedExpiration = it },
-                            )
+                                ExpirationChipRow(
+                                    selected = selectedExpiration,
+                                    onSelect = { selectedExpiration = it },
+                                )
+                            }
                         }
 
                         ExpandableOptionalSection(
@@ -600,7 +638,9 @@ private fun StandaloneShareSheet(
 
                                 val statusText = when (aliasAvailability) {
                                     UrlShortener.AliasAvailability.EMPTY -> null
-                                    UrlShortener.AliasAvailability.INVALID -> stringResource(R.string.shorten_error_invalid_alias)
+                                    UrlShortener.AliasAvailability.INVALID -> stringResource(
+                                        if (isThirdParty) R.string.shorten_error_third_party_alias else R.string.shorten_error_invalid_alias,
+                                    )
                                     UrlShortener.AliasAvailability.CHECKING -> stringResource(R.string.shorten_alias_checking)
                                     UrlShortener.AliasAvailability.AVAILABLE -> stringResource(R.string.shorten_alias_available)
                                     UrlShortener.AliasAvailability.TAKEN -> stringResource(R.string.shorten_alias_taken)
@@ -622,38 +662,40 @@ private fun StandaloneShareSheet(
                             }
                         }
 
-                        ExpandableOptionalSection(
-                            titleRes = R.string.shorten_passcode_label,
-                            isExpanded = isPasscodeExpanded,
-                            onToggle = {
-                                HapticUtil.performVirtualKeyHaptic(view)
-                                isPasscodeExpanded = !isPasscodeExpanded
-                            },
-                        ) {
-                            OutlinedTextField(
-                                value = passcodeInput,
-                                onValueChange = { passcodeInput = it },
-                                placeholder = { Text(stringResource(R.string.shorten_passcode_hint)) },
-                                singleLine = true,
-                                visualTransformation = if (showPasscode) VisualTransformation.None else PasswordVisualTransformation(),
-                                trailingIcon = {
-                                    IconButton(
-                                        onClick = {
-                                            HapticUtil.performVirtualKeyHaptic(view)
-                                            showPasscode = !showPasscode
-                                        },
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.rounded_visibility_24),
-                                            contentDescription = stringResource(R.string.shorten_toggle_passcode_visibility),
-                                            tint = if (showPasscode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    }
+                        if (!isThirdParty) {
+                            ExpandableOptionalSection(
+                                titleRes = R.string.shorten_passcode_label,
+                                isExpanded = isPasscodeExpanded,
+                                onToggle = {
+                                    HapticUtil.performVirtualKeyHaptic(view)
+                                    isPasscodeExpanded = !isPasscodeExpanded
                                 },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
-                            )
+                            ) {
+                                OutlinedTextField(
+                                    value = passcodeInput,
+                                    onValueChange = { passcodeInput = it },
+                                    placeholder = { Text(stringResource(R.string.shorten_passcode_hint)) },
+                                    singleLine = true,
+                                    visualTransformation = if (showPasscode) VisualTransformation.None else PasswordVisualTransformation(),
+                                    trailingIcon = {
+                                        IconButton(
+                                            onClick = {
+                                                HapticUtil.performVirtualKeyHaptic(view)
+                                                showPasscode = !showPasscode
+                                            },
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(id = R.drawable.rounded_visibility_24),
+                                                contentDescription = stringResource(R.string.shorten_toggle_passcode_visibility),
+                                                tint = if (showPasscode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(12.dp),
+                                )
+                            }
                         }
 
                         IconToggleItem(
