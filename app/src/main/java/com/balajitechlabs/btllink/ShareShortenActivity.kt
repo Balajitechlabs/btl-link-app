@@ -16,6 +16,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,6 +77,7 @@ import com.balajitechlabs.btllink.ui.components.ShortLinkHistorySection
 import com.balajitechlabs.btllink.ui.components.ShortenErrorBanner
 import com.balajitechlabs.btllink.ui.components.ShortenPrimaryButton
 import com.balajitechlabs.btllink.ui.components.ShortenedResultCard
+import com.balajitechlabs.btllink.ui.components.ThirdPartyNoticeSheet
 import com.balajitechlabs.btllink.ui.theme.BtlLinkTheme
 import com.balajitechlabs.btllink.util.HapticUtil
 import kotlinx.coroutines.delay
@@ -292,6 +294,7 @@ private fun StandaloneShareSheet(
     var historyList by remember { mutableStateOf(UrlShortener.getHistory(context)) }
     var currentTimeMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var qrContentUri by remember { mutableStateOf<String?>(null) }
+    var showThirdPartyNoticeSheet by remember { mutableStateOf(false) }
 
     // Reset sheet state cleanly when a new intent arrives via onNewIntent
     LaunchedEffect(requestId) {
@@ -598,6 +601,18 @@ private fun StandaloneShareSheet(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                                Text(
+                                    text = stringResource(R.string.third_party_notice_button),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable {
+                                            HapticUtil.performVirtualKeyHaptic(view)
+                                            showThirdPartyNoticeSheet = true
+                                        }
+                                        .padding(vertical = 2.dp),
+                                )
                             } else {
                                 Text(
                                     text = stringResource(R.string.shorten_expiry_label),
@@ -637,7 +652,11 @@ private fun StandaloneShareSheet(
                                 )
 
                                 val statusText = when (aliasAvailability) {
-                                    UrlShortener.AliasAvailability.EMPTY -> null
+                                    UrlShortener.AliasAvailability.EMPTY -> if (isThirdParty) {
+                                        stringResource(R.string.shorten_alias_third_party_note)
+                                    } else {
+                                        null
+                                    }
                                     UrlShortener.AliasAvailability.INVALID -> stringResource(
                                         if (isThirdParty) R.string.shorten_error_third_party_alias else R.string.shorten_error_invalid_alias,
                                     )
@@ -650,7 +669,8 @@ private fun StandaloneShareSheet(
                                 statusText?.let { text ->
                                     val color = when (aliasAvailability) {
                                         UrlShortener.AliasAvailability.AVAILABLE -> MaterialTheme.colorScheme.primary
-                                        UrlShortener.AliasAvailability.CHECKING -> MaterialTheme.colorScheme.onSurfaceVariant
+                                        UrlShortener.AliasAvailability.CHECKING,
+                                        UrlShortener.AliasAvailability.EMPTY -> MaterialTheme.colorScheme.onSurfaceVariant
                                         else -> MaterialTheme.colorScheme.error
                                     }
                                     Text(
@@ -747,6 +767,12 @@ private fun StandaloneShareSheet(
         QrCodeSheet(
             contentUri = qrUri,
             onDismiss = { qrContentUri = null },
+        )
+    }
+
+    if (showThirdPartyNoticeSheet) {
+        ThirdPartyNoticeSheet(
+            onDismiss = { showThirdPartyNoticeSheet = false },
         )
     }
 }

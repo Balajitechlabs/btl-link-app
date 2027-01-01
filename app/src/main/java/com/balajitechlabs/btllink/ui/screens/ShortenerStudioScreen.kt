@@ -77,6 +77,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
@@ -90,6 +91,8 @@ import com.balajitechlabs.btllink.ui.components.AboutMeSheet
 import com.balajitechlabs.btllink.ui.components.AboutSection
 import com.balajitechlabs.btllink.ui.components.AppUpdateSection
 import com.balajitechlabs.btllink.ui.components.DeveloperOptionsSheet
+import com.balajitechlabs.btllink.ui.components.DomainPickerList
+import com.balajitechlabs.btllink.ui.components.DomainPickerSheet
 import com.balajitechlabs.btllink.ui.components.EssentialsConnectionRow
 import com.balajitechlabs.btllink.ui.components.ExpandableOptionalSection
 import com.balajitechlabs.btllink.ui.components.ExpirationChipRow
@@ -98,9 +101,10 @@ import com.balajitechlabs.btllink.ui.components.FloatingPillNavBar
 import com.balajitechlabs.btllink.ui.components.HeroDotWaveBackdrop
 import com.balajitechlabs.btllink.ui.components.IconToggleItem
 import com.balajitechlabs.btllink.ui.components.PermissionManagerSection
+import com.balajitechlabs.btllink.ui.components.PrivacyPolicySheet
+import com.balajitechlabs.btllink.ui.components.ThirdPartyNoticeSheet
 import com.balajitechlabs.btllink.ui.components.QrCodeSheet
 import com.balajitechlabs.btllink.ui.components.RoundedCardContainer
-import com.balajitechlabs.btllink.ui.components.SegmentedPicker
 import com.balajitechlabs.btllink.ui.components.SettingsSectionHeader
 import com.balajitechlabs.btllink.ui.components.ShortLinkHistorySection
 import com.balajitechlabs.btllink.ui.components.ShortenErrorBanner
@@ -140,6 +144,9 @@ fun ShortenerStudioScreen(
     var showUpdateDialog by remember { mutableStateOf(false) }
     var showAboutMeSheet by remember { mutableStateOf(false) }
     var showDevOptionsSheet by remember { mutableStateOf(false) }
+    var showDomainPickerSheet by remember { mutableStateOf(false) }
+    var showPrivacyPolicySheet by remember { mutableStateOf(false) }
+    var showThirdPartyNoticeSheet by remember { mutableStateOf(false) }
     val density = LocalDensity.current
     val overscrollThresholdPx = with(density) { 40.dp.toPx() }
     val settingsOverscrollPull = remember { Animatable(0f) }
@@ -651,29 +658,107 @@ fun ShortenerStudioScreen(
                                 },
                             )
 
-                            if (isThirdParty) {
-                                val activeHost = UrlShortener.hostOf(selectedDomain) ?: selectedDomain
+                            val activeHost = UrlShortener.hostOf(selectedDomain) ?: selectedDomain
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                                    .clickable {
+                                        HapticUtil.performVirtualKeyHaptic(view)
+                                        showDomainPickerSheet = true
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
                                 Text(
-                                    text = "${stringResource(R.string.shorten_permanent)} • $activeHost",
-                                    style = MaterialTheme.typography.titleSmall,
+                                    text = activeHost,
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.SemiBold,
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (isThirdParty) {
+                                        MaterialTheme.colorScheme.secondaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.tertiaryContainer
+                                    },
+                                ) {
+                                    Text(
+                                        text = stringResource(
+                                            if (isThirdParty) R.string.shorten_third_party_badge else R.string.domain_badge_btl,
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (isThirdParty) {
+                                            MaterialTheme.colorScheme.onSecondaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onTertiaryContainer
+                                        },
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    )
+                                }
+                                Text(
+                                    text = stringResource(R.string.domain_change_action),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.primary,
                                 )
-                                Text(
-                                    text = stringResource(R.string.shorten_third_party_notice),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            } else {
-                                Text(
-                                    text = stringResource(R.string.shorten_expiry_label),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
+                            }
 
-                                ExpirationChipRow(
-                                    selected = selectedExpiration,
-                                    onSelect = { selectedExpiration = it },
-                                )
+                            AnimatedVisibility(
+                                visible = isThirdParty,
+                                enter = fadeIn() + expandVertically(),
+                                exit = fadeOut() + shrinkVertically(),
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(
+                                        text = "${stringResource(R.string.shorten_permanent)} • $activeHost",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.shorten_third_party_notice),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.third_party_notice_button),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .clickable {
+                                                HapticUtil.performVirtualKeyHaptic(view)
+                                                showThirdPartyNoticeSheet = true
+                                            }
+                                            .padding(vertical = 4.dp),
+                                    )
+                                }
+                            }
+
+                            AnimatedVisibility(
+                                visible = !isThirdParty,
+                                enter = fadeIn() + expandVertically(),
+                                exit = fadeOut() + shrinkVertically(),
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(
+                                        text = stringResource(R.string.shorten_expiry_label),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+
+                                    ExpirationChipRow(
+                                        selected = selectedExpiration,
+                                        onSelect = { selectedExpiration = it },
+                                    )
+                                }
                             }
                         }
 
@@ -702,7 +787,11 @@ fun ShortenerStudioScreen(
                                 )
 
                                 val statusText = when (aliasAvailability) {
-                                    UrlShortener.AliasAvailability.EMPTY -> null
+                                    UrlShortener.AliasAvailability.EMPTY -> if (isThirdParty) {
+                                        stringResource(R.string.shorten_alias_third_party_note)
+                                    } else {
+                                        null
+                                    }
                                     UrlShortener.AliasAvailability.INVALID -> stringResource(
                                         if (isThirdParty) R.string.shorten_error_third_party_alias else R.string.shorten_error_invalid_alias,
                                     )
@@ -715,7 +804,8 @@ fun ShortenerStudioScreen(
                                 statusText?.let { text ->
                                     val color = when (aliasAvailability) {
                                         UrlShortener.AliasAvailability.AVAILABLE -> MaterialTheme.colorScheme.primary
-                                        UrlShortener.AliasAvailability.CHECKING -> MaterialTheme.colorScheme.onSurfaceVariant
+                                        UrlShortener.AliasAvailability.CHECKING,
+                                        UrlShortener.AliasAvailability.EMPTY -> MaterialTheme.colorScheme.onSurfaceVariant
                                         else -> MaterialTheme.colorScheme.error
                                     }
                                     Text(
@@ -727,7 +817,11 @@ fun ShortenerStudioScreen(
                             }
                         }
 
-                        if (!isThirdParty) {
+                        AnimatedVisibility(
+                            visible = !isThirdParty,
+                            enter = fadeIn() + expandVertically(),
+                            exit = fadeOut() + shrinkVertically(),
+                        ) {
                             ExpandableOptionalSection(
                                 titleRes = R.string.shorten_passcode_label,
                                 isExpanded = isPasscodeExpanded,
@@ -875,33 +969,47 @@ fun ShortenerStudioScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                UrlShortener.SUPPORTED_DOMAINS.chunked(2).forEach { rowDomains ->
-                                    SegmentedPicker(
-                                        items = rowDomains,
-                                        selectedItem = rowDomains.find {
-                                            it.equals(selectedDomain, ignoreCase = true)
-                                        },
-                                        onItemSelected = { domain ->
-                                            selectedDomain = domain
-                                            UrlShortener.setCustomDomain(context, domain)
-                                            if (UrlShortener.isThirdPartyDomain(domain)) {
-                                                passcodeInput = ""
-                                                isPasscodeExpanded = false
-                                            }
-                                        },
-                                        labelProvider = {
-                                            it.removePrefix("https://").removePrefix("http://").trimEnd('/')
-                                        },
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                }
-                            }
-                            if (UrlShortener.isThirdPartyDomain(selectedDomain)) {
+                            DomainPickerList(
+                                selectedDomain = selectedDomain,
+                                onDomainSelected = { domain ->
+                                    selectedDomain = domain
+                                    UrlShortener.setCustomDomain(context, domain)
+                                    if (UrlShortener.isThirdPartyDomain(domain)) {
+                                        passcodeInput = ""
+                                        isPasscodeExpanded = false
+                                    }
+                                },
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                                    .clickable {
+                                        HapticUtil.performVirtualKeyHaptic(view)
+                                        showThirdPartyNoticeSheet = true
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.rounded_shield_24),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp),
+                                )
                                 Text(
-                                    text = stringResource(R.string.shorten_third_party_notice),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    text = stringResource(R.string.third_party_notice_button),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Icon(
+                                    painter = painterResource(id = R.drawable.rounded_open_in_browser_24),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp),
                                 )
                             }
                         }
@@ -1031,7 +1139,10 @@ fun ShortenerStudioScreen(
 
                     PermissionManagerSection(refreshKey = resumeRefreshKey)
 
-                    AboutSection()
+                    AboutSection(
+                        onOpenPrivacyPolicy = { showPrivacyPolicySheet = true },
+                        onOpenThirdPartyNotice = { showThirdPartyNoticeSheet = true },
+                    )
 
                     AboutMeFooter(
                         onOpenAboutMe = { showAboutMeSheet = true },
@@ -1094,6 +1205,35 @@ fun ShortenerStudioScreen(
     if (showDevOptionsSheet) {
         DeveloperOptionsSheet(
             onDismiss = { showDevOptionsSheet = false },
+        )
+    }
+
+    if (showDomainPickerSheet) {
+        DomainPickerSheet(
+            selectedDomain = selectedDomain,
+            onDomainSelected = { domain ->
+                selectedDomain = domain
+                UrlShortener.setCustomDomain(context, domain)
+                if (UrlShortener.isThirdPartyDomain(domain)) {
+                    passcodeInput = ""
+                    isPasscodeExpanded = false
+                }
+            },
+            onOpenThirdPartyNotice = { showThirdPartyNoticeSheet = true },
+            onDismiss = { showDomainPickerSheet = false },
+        )
+    }
+
+    if (showPrivacyPolicySheet) {
+        PrivacyPolicySheet(
+            onOpenThirdPartyNotice = { showThirdPartyNoticeSheet = true },
+            onDismiss = { showPrivacyPolicySheet = false },
+        )
+    }
+
+    if (showThirdPartyNoticeSheet) {
+        ThirdPartyNoticeSheet(
+            onDismiss = { showThirdPartyNoticeSheet = false },
         )
     }
 
