@@ -3,10 +3,10 @@ package com.balajitechlabs.btllink.ui.components
 import android.content.Context
 import android.content.Intent
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -17,9 +17,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -68,16 +69,21 @@ fun PrivacyPolicySheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SheetHeader(
+            SheetTitleHeader(
                 iconRes = R.drawable.rounded_shield_24,
                 title = stringResource(R.string.privacy_policy_title),
                 subtitle = stringResource(R.string.privacy_policy_subtitle),
             )
 
-            SummaryChipStrip(
-                chips = listOf("Zero trackers", "No accounts", "Local history", "FOSS"),
+            SheetChipStrip(
+                labelResList = listOf(
+                    R.string.privacy_chip_trackers,
+                    R.string.privacy_chip_accounts,
+                    R.string.privacy_chip_history,
+                    R.string.privacy_chip_foss,
+                ),
             )
 
             RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
@@ -138,16 +144,21 @@ fun ThirdPartyNoticeSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SheetHeader(
+            SheetTitleHeader(
                 iconRes = R.drawable.rounded_link_24,
                 title = stringResource(R.string.third_party_notice_title),
                 subtitle = stringResource(R.string.third_party_notice_subtitle),
             )
 
-            SummaryChipStrip(
-                chips = listOf("200/hr per IP", "Max 5 concurrent", "Permanent", "No PIN"),
+            SheetChipStrip(
+                labelResList = listOf(
+                    R.string.tp_chip_rate_ip,
+                    R.string.tp_chip_concurrent,
+                    R.string.tp_chip_permanent,
+                    R.string.tp_chip_no_pin,
+                ),
             )
 
             RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
@@ -173,49 +184,44 @@ fun ThirdPartyNoticeSheet(
                 )
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = stringResource(R.string.tp_links_header).uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
+            SettingsSectionHeader(
+                iconRes = R.drawable.rounded_open_in_browser_24,
+                title = stringResource(R.string.tp_links_header),
+            )
 
-                RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
-                    LegalLinkRow(
-                        title = "is.gd Terms & Conditions",
-                        url = ISGD_TERMS_URL,
-                        onClick = {
-                            HapticUtil.performVirtualKeyHaptic(view)
-                            openLegalUrl(context, ISGD_TERMS_URL)
-                        },
-                    )
-                    LegalLinkRow(
-                        title = "is.gd Privacy Policy",
-                        url = ISGD_PRIVACY_URL,
-                        onClick = {
-                            HapticUtil.performVirtualKeyHaptic(view)
-                            openLegalUrl(context, ISGD_PRIVACY_URL)
-                        },
-                    )
-                    LegalLinkRow(
-                        title = "v.gd Terms & Conditions",
-                        url = VGD_TERMS_URL,
-                        onClick = {
-                            HapticUtil.performVirtualKeyHaptic(view)
-                            openLegalUrl(context, VGD_TERMS_URL)
-                        },
-                    )
-                    LegalLinkRow(
-                        title = "v.gd Privacy Policy",
-                        url = VGD_PRIVACY_URL,
-                        onClick = {
-                            HapticUtil.performVirtualKeyHaptic(view)
-                            openLegalUrl(context, VGD_PRIVACY_URL)
-                        },
-                    )
-                }
+            RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
+                LegalLinkRow(
+                    titleRes = R.string.tp_policy_isgd_terms,
+                    url = ISGD_TERMS_URL,
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        openLegalUrl(context, ISGD_TERMS_URL)
+                    },
+                )
+                LegalLinkRow(
+                    titleRes = R.string.tp_policy_isgd_privacy,
+                    url = ISGD_PRIVACY_URL,
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        openLegalUrl(context, ISGD_PRIVACY_URL)
+                    },
+                )
+                LegalLinkRow(
+                    titleRes = R.string.tp_policy_vgd_terms,
+                    url = VGD_TERMS_URL,
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        openLegalUrl(context, VGD_TERMS_URL)
+                    },
+                )
+                LegalLinkRow(
+                    titleRes = R.string.tp_policy_vgd_privacy,
+                    url = VGD_PRIVACY_URL,
+                    onClick = {
+                        HapticUtil.performVirtualKeyHaptic(view)
+                        openLegalUrl(context, VGD_PRIVACY_URL)
+                    },
+                )
             }
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -225,23 +231,22 @@ fun ThirdPartyNoticeSheet(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SummaryChipStrip(chips: List<String>) {
+private fun SheetChipStrip(labelResList: List<Int>) {
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        chips.forEach { label ->
+        labelResList.forEach { labelRes ->
             Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
+                shape = MaterialTheme.shapes.extraSmall,
+                color = MaterialTheme.colorScheme.secondaryContainer,
             ) {
                 Text(
-                    text = label,
+                    text = stringResource(labelRes),
                     style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
         }
@@ -249,7 +254,7 @@ private fun SummaryChipStrip(chips: List<String>) {
 }
 
 @Composable
-private fun SheetHeader(
+private fun SheetTitleHeader(
     @DrawableRes iconRes: Int,
     title: String,
     subtitle: String,
@@ -259,18 +264,12 @@ private fun SheetHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Surface(
-            shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.primaryContainer,
-            modifier = Modifier.size(44.dp),
-        ) {
-            Icon(
-                painter = painterResource(id = iconRes),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.padding(10.dp),
-            )
-        }
+        Icon(
+            painter = painterResource(id = iconRes),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(28.dp),
+        )
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -294,59 +293,52 @@ private fun LegalInfoRow(
     onClick: (() -> Unit)? = null,
 ) {
     val clickableModifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
-    Row(
+    ListItem(
         modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.extraSmall)
-            .background(MaterialTheme.colorScheme.surfaceBright)
-            .then(clickableModifier)
-            .padding(horizontal = 14.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)),
-            contentAlignment = Alignment.Center,
-        ) {
+            .then(clickableModifier),
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceBright),
+        leadingContent = {
             Icon(
                 painter = painterResource(id = iconRes),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(22.dp),
             )
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
+        },
+        headlineContent = {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
             )
+        },
+        supportingContent = {
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-        if (onClick != null) {
-            Icon(
-                painter = painterResource(id = R.drawable.rounded_open_in_browser_24),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 6.dp).size(16.dp),
-            )
-        }
-    }
+        },
+        trailingContent = if (onClick != null) {
+            {
+                Icon(
+                    painter = painterResource(id = R.drawable.rounded_open_in_browser_24),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        } else {
+            null
+        },
+    )
 }
 
 @Composable
 private fun LegalLinkRow(
-    title: String,
+    @StringRes titleRes: Int,
     url: String,
     onClick: () -> Unit,
 ) {
@@ -356,34 +348,26 @@ private fun LegalLinkRow(
             .clip(MaterialTheme.shapes.extraSmall)
             .background(MaterialTheme.colorScheme.surfaceBright)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        Icon(
+            painter = painterResource(id = R.drawable.rounded_open_in_browser_24),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(20.dp),
+        )
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = title,
-                style = MaterialTheme.typography.bodyMedium,
+                text = stringResource(titleRes),
+                style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
             )
             Text(
                 text = url.removePrefix("https://"),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Box(
-            modifier = Modifier
-                .size(30.dp)
-                .clip(RoundedCornerShape(9.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.rounded_open_in_browser_24),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(16.dp),
             )
         }
     }
