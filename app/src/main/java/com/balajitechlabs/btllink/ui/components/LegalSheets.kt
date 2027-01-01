@@ -6,7 +6,10 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -65,12 +68,16 @@ fun PrivacyPolicySheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             SheetHeader(
                 iconRes = R.drawable.rounded_shield_24,
                 title = stringResource(R.string.privacy_policy_title),
                 subtitle = stringResource(R.string.privacy_policy_subtitle),
+            )
+
+            SummaryChipStrip(
+                chips = listOf("Zero trackers", "No accounts", "Local history", "FOSS"),
             )
 
             RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
@@ -131,12 +138,16 @@ fun ThirdPartyNoticeSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             SheetHeader(
                 iconRes = R.drawable.rounded_link_24,
                 title = stringResource(R.string.third_party_notice_title),
                 subtitle = stringResource(R.string.third_party_notice_subtitle),
+            )
+
+            SummaryChipStrip(
+                chips = listOf("200/hr per IP", "Max 5 concurrent", "Permanent", "No PIN"),
             )
 
             RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
@@ -162,49 +173,77 @@ fun ThirdPartyNoticeSheet(
                 )
             }
 
-            Text(
-                text = stringResource(R.string.tp_links_header),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = stringResource(R.string.tp_links_header).uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
 
-            RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
-                LegalLinkRow(
-                    title = "is.gd Terms & Conditions",
-                    url = ISGD_TERMS_URL,
-                    onClick = {
-                        HapticUtil.performVirtualKeyHaptic(view)
-                        openLegalUrl(context, ISGD_TERMS_URL)
-                    },
-                )
-                LegalLinkRow(
-                    title = "is.gd Privacy Policy",
-                    url = ISGD_PRIVACY_URL,
-                    onClick = {
-                        HapticUtil.performVirtualKeyHaptic(view)
-                        openLegalUrl(context, ISGD_PRIVACY_URL)
-                    },
-                )
-                LegalLinkRow(
-                    title = "v.gd Terms & Conditions",
-                    url = VGD_TERMS_URL,
-                    onClick = {
-                        HapticUtil.performVirtualKeyHaptic(view)
-                        openLegalUrl(context, VGD_TERMS_URL)
-                    },
-                )
-                LegalLinkRow(
-                    title = "v.gd Privacy Policy",
-                    url = VGD_PRIVACY_URL,
-                    onClick = {
-                        HapticUtil.performVirtualKeyHaptic(view)
-                        openLegalUrl(context, VGD_PRIVACY_URL)
-                    },
-                )
+                RoundedCardContainer(modifier = Modifier.fillMaxWidth()) {
+                    LegalLinkRow(
+                        title = "is.gd Terms & Conditions",
+                        url = ISGD_TERMS_URL,
+                        onClick = {
+                            HapticUtil.performVirtualKeyHaptic(view)
+                            openLegalUrl(context, ISGD_TERMS_URL)
+                        },
+                    )
+                    LegalLinkRow(
+                        title = "is.gd Privacy Policy",
+                        url = ISGD_PRIVACY_URL,
+                        onClick = {
+                            HapticUtil.performVirtualKeyHaptic(view)
+                            openLegalUrl(context, ISGD_PRIVACY_URL)
+                        },
+                    )
+                    LegalLinkRow(
+                        title = "v.gd Terms & Conditions",
+                        url = VGD_TERMS_URL,
+                        onClick = {
+                            HapticUtil.performVirtualKeyHaptic(view)
+                            openLegalUrl(context, VGD_TERMS_URL)
+                        },
+                    )
+                    LegalLinkRow(
+                        title = "v.gd Privacy Policy",
+                        url = VGD_PRIVACY_URL,
+                        onClick = {
+                            HapticUtil.performVirtualKeyHaptic(view)
+                            openLegalUrl(context, VGD_PRIVACY_URL)
+                        },
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(4.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SummaryChipStrip(chips: List<String>) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        chips.forEach { label ->
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                )
+            }
         }
     }
 }
@@ -261,16 +300,24 @@ private fun LegalInfoRow(
             .clip(MaterialTheme.shapes.extraSmall)
             .background(MaterialTheme.colorScheme.surfaceBright)
             .then(clickableModifier)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 13.dp),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(
-            painter = painterResource(id = iconRes),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(top = 2.dp).size(20.dp),
-        )
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+            )
+        }
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -291,7 +338,7 @@ private fun LegalInfoRow(
                 painter = painterResource(id = R.drawable.rounded_open_in_browser_24),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 2.dp).size(16.dp),
+                modifier = Modifier.padding(top = 6.dp).size(16.dp),
             )
         }
     }
@@ -325,11 +372,19 @@ private fun LegalLinkRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Icon(
-            painter = painterResource(id = R.drawable.rounded_open_in_browser_24),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(18.dp),
-        )
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.rounded_open_in_browser_24),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(16.dp),
+            )
+        }
     }
 }
